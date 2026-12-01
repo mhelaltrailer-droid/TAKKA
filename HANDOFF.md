@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 24 نوفمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 1 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -10,7 +10,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 Takka (تكة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
-Current phase: recruit **10–20 home kitchens**. Customers get the app from Google Play later. Kitchens currently use a temporary APK (`com.takka.app`, latest build `1.0.1+4`, still signed with the debug/test keystore). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads).
+Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest distributed APK is `com.takka.app` **1.0.1+4** (Drive link in §7.5 / §10), still signed with the debug/test keystore until a Gradle signing-config PR is approved. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
 Repo: https://github.com/mhelaltrailer-droid/TAKKA  
 The repo is **public** for launch and kitchen recruitment; it may go private later.
@@ -25,7 +25,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 |---|---|
 | `admin/` | Next.js 16 app: public/customer web surface, kitchen dashboard, admin dashboard, and all APIs (Prisma + Clerk). Render `rootDir` is this folder. |
 | `takka_mobile/` | Flutter app for customers and kitchens (`clerk_flutter` / `clerk_auth`). Android applicationId / namespace: `com.takka.app`. Local fork: `takka_mobile/packages/clerk_auth` (Clerk FAPI null `passkey.name`). |
-| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md` |
+| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «وصّلّي حاجة», post-launch) |
 | `marketing/` | Marketing assets and copy |
 | `admin/.env.example` | Env var **names** and comments. Never commit real values. |
 | `.github/workflows/release-apk.yml` | APK release workflow |
@@ -44,10 +44,10 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 
 ### Prisma models (current)
 
-`User`, `Region`, `CustomerAddress`, `Kitchen`, `KitchenViewEvent`, `KitchenDocument`, `KitchenGalleryImage`, `KitchenPaymentMethod`, `MenuItem`, `FlashOffer`, `MenuItemSize`, `Order`, `OrderItem`, `DepositProof`, `OrderMessage`, `OrderIssue`, `Review`, `AdminAction`, `Notification`, `DevicePushToken`, `PromoBanner`, `FoodCategory`, `KitchenJoinLead`, `KitchenOrderPolicy`, `KitchenSuspensionRecord`, `ServiceArea`, `ImageDisplaySettings`.
+`User`, `Region`, `CustomerAddress`, `Kitchen`, `KitchenViewEvent`, `KitchenDocument`, `KitchenGalleryImage`, `KitchenPaymentMethod`, `MenuItem`, `FlashOffer`, `MenuItemSize`, `Order`, `OrderItem`, `DepositProof`, `OrderMessage`, `OrderIssue`, `Review`, `AdminAction`, `Notification`, `DevicePushToken`, `PromoBanner`, `FoodCategory`, `KitchenJoinLead`, `KitchenOrderPolicy`, `KitchenSuspensionRecord`, `ServiceArea`, `ImageDisplaySettings`, `DiscoveryCacheSettings`.
 
 
-Enums include `UserRole`, `ApprovalStatus`, `AvailabilityStatus` (`OPEN`, `BUSY`, `CLOSED`), `KitchenSuspensionLevel` (`LEVEL_1`, `LEVEL_2`), `KitchenResponseKind`, `DeliveryType`, `OrderReadiness`, `OrderStatus`, `PaymentType`, and others in the same schema file. A `DeliveryType` enum already exists; a full courier/delivery feature is **not** built yet (see decisions and Next steps).
+Enums include `UserRole`, `ApprovalStatus`, `AvailabilityStatus` (`OPEN`, `BUSY`, `CLOSED`), `KitchenSuspensionLevel` (`LEVEL_1`, `LEVEL_2`), `KitchenResponseKind`, `DeliveryType`, `OrderReadiness`, `OrderStatus`, `PaymentType`, and others in the same schema file. A `DeliveryType` enum already exists; a full courier/delivery feature is **not** built yet. Decisions through 1 Dec 2026 are in §7 and §7.10; build only after the 29 Dec launch (see `docs/wasselli-7aga-spec.md`).
 
 Demo kitchens are marked internally with `isDemo` so they can be removed in one command before real customers arrive. Scripts: `npm run seed:demo` and `npm run seed:demo:remove` in `admin/`. See `docs/demo-data.md`. Existing media in the database was test data and may be deleted later.
 
@@ -62,6 +62,8 @@ Additive `@@index` entries only (safe for `prisma db push`). Postgres does not a
 | `Kitchen` | `[regionId]` | FK / district merge joins |
 | `MenuItem` | `[kitchenId, isAvailable, approvalStatus]` | Nested kitchen menu lists |
 | `MenuItem` | `[kitchenId, isDishOfTheDay]` | Dish-of-the-day lookups |
+| `MenuItem` | `[categoryId, isAvailable, approvalStatus]` | Discovery feed category filter (PR #16) |
+| `OrderItem` | `[menuItemId]` | Most-ordered dish ranking (PR #16) |
 | `Order` | `[customerId, createdAt]` | Customer order history |
 | `Order` | `[kitchenId, createdAt]` | Kitchen inbox + date-range stats |
 | `OrderMessage` | `[orderId, sentAt]` | Chat thread load (API sorts by `sentAt`) |
@@ -198,6 +200,7 @@ What the merged R2 work does:
   - Starting per-km tiers (all editable in the admin dashboard): **10 EGP/km for 0–3 km**, **7 EGP/km for 3–6 km**, **5 EGP/km for 6–10 km**, and **3.5 EGP/km beyond 10 km** as the floor.
   - **Customer self-pickup** stays a core option.
   - Still open: whether tracking is a **live map** of the courier or **order-status stages** only (accepted, preparing, out, delivered). Stages are suggested for v1.
+- **Delivery update (1 Dec 2026):** still one app and an in-app courier role. Couriers will also carry a new Obour pickup-and-drop service «وصّلّي حاجة» (no buy-on-behalf in v1). Takka food orders are prioritized **on the server**. Packaging and contents of errand shipments are the customer's responsibility; the courier may inspect before packing. Cash, valuables, and illegal items are prohibited. **Build this after the 29 Dec 2026 launch.** Full decision: §7.10 and `docs/wasselli-7aga-spec.md`.
 - **Standing rule:** any configurable value (prices, tiers, limits, feature flags, copy that may change) must live in the **admin dashboard**, never hardcoded.
 - Media is on **Cloudflare R2**. PR #7 and PR #8 are merged. Image migration of existing test files is done. Keep `UPLOADTHING_TOKEN` until a few new uploads are tested.
 - Clerk sessions: **365 days**, no inactivity timeout (done 2026-11-18).
@@ -207,7 +210,7 @@ What the merged R2 work does:
 - APKs are delivered as Google Drive links, not WhatsApp.
 - Temporary package rename from `com.example` is done; current id is `com.takka.app`.
 - Confirmation codes stay on email for now.
-- Domain purchase is postponed.
+- Domain purchase is pending the owner (candidates `takkaeg.com` or `takkafood.com`, about $12/year; see §7.8). The owner buys it; agents must not pay.
 - Kitchen optional signup papers (logo / ID / InstaPay) are intentionally optional at first.
 - Demo kitchens: one per neighborhood, three full items each, look real to users, flagged `isDemo` internally.
 - Cursor cloud agents must use the Auto model only. If Auto is unavailable, do not fall back to another model — stop and tell the owner. Give a usage estimate and get approval before any heavy work. Prefer small single-purpose PRs (see §9).
@@ -281,23 +284,83 @@ Read-only review of cart and checkout as they stood on 22 Nov 2026. PR #11 cover
 - PR #19 (`c4d59b1`) bumped to `1.0.1+4`; universal APK built (run 45387326433) and shared on Drive: https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
 - Pending owner check on device: the compact home feed, server search and cache from PR #16 (no `flutter analyze` was run on #13, #14, #16), and the new street label.
 
+## 7.6 Observability and lean kitchen feed (PRs #15–#16, 2026-11-23)
+
+- **PR #15** (merged `b392962`, 23 Nov 2026): minimal free-plan Sentry for the admin/API (`@sentry/nextjs`) and the Flutter app (`sentry_flutter`). No DSNs or auth tokens are committed. Env names, sample rates, and owner follow-ups: §5 Sentry.
+- **PR #16** (merged `65d1aa0`, 23 Nov 2026): customer home/discovery no longer pulls every kitchen with up to 24 menu items for on-device filtering. New `GET /api/discovery/kitchens/feed` returns card-sized payloads with cursor pagination and server-side filters: `cityName` (default `مدينة العبور`), district (`regionId` / `regionName` / comma-separated `regionNames` for the adjacent cascade), `category` (FoodCategory slug), `q` (case-insensitive contains on kitchen and dish name/description), plus `cursor` and `limit` (default 20, max 50). Legacy `GET /api/discovery/kitchens` is unchanged for older APKs. Kitchen detail still returns the full available+approved menu.
+- Cache: process-local TTL map (`TtlCache`), no Redis; default **enabled**, **60s** TTL (search pages use the same admin TTL when enabled). Admin: `/dashboard/admin/discovery-cache` (singleton `DiscoveryCacheSettings`: `cacheEnabled`, `ttlSeconds` 1–600). Saving clears the in-memory map. Checkout quote still validates availability, so a stale card cannot create a wrong order.
+- Flutter home and browse use `/feed`, with search debounced ~400ms, infinite scroll via `nextCursor`, and district cascade (district → adjacent `regionNames` → city-wide). Card UI unchanged.
+- Added indexes: `MenuItem` `[categoryId, isAvailable, approvalStatus]`, `OrderItem` `[menuItemId]` (most-ordered ranking).
+
+## 7.7 Release upload keystore (2026-12-01)
+
+The Google Play **upload** keystore was created on 1 Dec 2026 on Jojo's box. **Never commit the keystore file or its password, and never print the password.**
+
+- Path (box only, not in git): `/workspace/takka-keys/takka-upload.jks`
+- Alias: `takka-upload`
+- Format: JKS, RSA 2048, valid to 2054
+- Password is stored as secret env `TAKKA_KEYSTORE_PASSWORD` (name only here)
+- SHA-1: `38:8E:90:22:EA:2A:37:9A:19:6D:1D:E3:CE:4D:6B:B0:59:02:06:37`
+- SHA-256: `E4:40:DA:C5:30:02:7F:6D:EE:26:48:5F:C3:F8:23:93:34:DE:3D:11:A1:10:0D:7F:84:90:CF:8C:60:50:2C:98`
+
+Use these fingerprints when registering the app with Firebase and Google Play. The already-delivered APK `1.0.1+4` is still signed with the debug/test keystore. Next steps, all pending owner approval: a small Gradle signing-config PR (about 1% of weekly usage), an offsite backup of the keystore (owner Drive or the owner's computer — the assistant's Drive upload was not available), then Firebase / FCM. See `docs/release-apk.md`.
+
+## 7.8 Launch roadmap (2026-12-01)
+
+Target **public launch: Tuesday 29 Dec 2026**. Move quickly but do not skip Play testing or kitchen prep.
+
+- **Google Play closed testing:** 12 testers for 14 consecutive days, starting about **8 Dec 2026** (required for new personal developer accounts before production).
+- **Pilot:** 3–5 Obour kitchens, **15–21 Dec 2026**.
+- **Launch budget** (owner pays; agents must not purchase): about **$37** total to go live — Google Play Console **$25 one-time** + domain about **$12/year**. Domain candidates: `takkaeg.com` or `takkafood.com` (purchase still pending). `info@` can use free forwarding (Porkbun or Cloudflare to Gmail, or Zoho's free plan). Firebase, FCM, Clerk, Neon, and Render stay on free tiers at launch. A later Render Starter (about $7/month; verify the price then) is only if traffic needs it. Optional paid Facebook ads and kitchen incentives are the owner's call and are not in the $37.
+- Roadmap page: https://cursor.com/canvas/store-1ebaa6d4-19d8-49be-a924-367f175bf3f1/f098c760-a863-47d1-9608-8a0a94336bb0
+
+Owner decisions still open: approve the Gradle signing PR; choose the domain and whether the payment card works after the 18 Nov decline; open the Play account this week and on which email; name the 12 testers.
+
+## 7.9 Checkout quote N+1 (pending approval)
+
+A read-only audit of `d82bfd7` found one real N+1 on a hot path. **No fix PR has been opened. Do not start it without a usage estimate (about 1–2% of weekly usage) and owner approval.**
+
+- **Where:** `priceLine` in `admin/src/lib/checkout-quote.ts` (~240, loop ~515) awaits `selectDealUnitPrice` in `admin/src/lib/deals.ts` (188–221) for each unsized cart line.
+- **Endpoints:** `POST /api/checkout/quote` and `POST /api/orders`.
+- **Why:** each line re-runs `expireStaleFlashOffers` (two `updateMany`) plus a `flashOffer.findFirst`. A 6-item cart is roughly 20–25 queries, mostly repeated flash-offer writes.
+- **Intended fix (not started):** expire stale offers once, include offer price/stock fields on the existing menu-item load, and price lines in memory. Keep per-line writes on the commit path only, or batch them. No schema change. Small PR (`checkout-quote.ts` + `deals.ts`, maybe a unit test).
+- Local audit notes (not in this repo): `/workspace/takka/n1-audit.md`.
+
+## 7.10 Courier role and «وصّلّي حاجة» (DECIDED 2026-12-01)
+
+Updates the 19 Nov 2026 delivery decisions in §7. **Do not start this build before the 29 Dec 2026 public launch.** Implementation still needs a usage estimate and owner approval, in small PRs.
+
+Decided 1 Dec 2026:
+
+- Still **one Play app** (تكة). The courier is a **role inside the same app**, not a separate delivery app.
+- Couriers carry **Takka food orders and** a new pickup-and-drop service **«وصّلّي حاجة»** for non-food items within Obour (pickup at one map pin, drop at another). **No buy-on-behalf** in the first version (postponed).
+- **Takka food orders are prioritized on the server** (not on the courier's device): they are offered to nearby couriers alone for an admin-editable window (about 1–2 minutes) before other jobs; after a courier finishes a job, a waiting Takka order is offered first.
+- **Cash stays outside the app.** The delivery fee uses the same road-distance per-km tiers as §7 (admin-editable). The price is frozen when the customer confirms.
+- **Prohibited shipments:** cash, cheques, or bank cards; valuables (gold, jewelry, new phones or laptops, or anything above an admin cap); illegal items; dangerous goods (gas, petrol, flammables, chemicals); live animals; items over an admin size/weight cap.
+- **Packaging and contents are the customer's responsibility.** The customer must accept a prohibited-items declaration before each job. The courier **may inspect the shipment before it is packed**, may refuse a suspicious or mismatched shipment without penalty (the customer pays a small cancel fee), and should photograph the parcel at pickup.
+- Food-order liability (working rule): prep or packing problems are the kitchen's; problems after the courier collects are the courier's. The kitchen should photograph the sealed order before handover. For parcel jobs, the courier is responsible for care after pickup, up to an admin compensation cap, and must not open a packed shipment.
+- Full spec: [`docs/wasselli-7aga-spec.md`](docs/wasselli-7aga-spec.md).
+
+Still open (not blocking the 29 Dec launch): Takka's commission rate on errands and how it is collected; who pays compensation when fault is unclear; starting admin numbers (max parcel value, weight/size, wait time, cancel and return fees).
+
 ---
 
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
 
-1. **Delivery (discussion, then estimate, then approval before build):** the courier model, in-app courier role, distance-based fees, admin-editable settings, and self-pickup are decided (see §7). Still open: live map vs status stages (accepted, preparing, out, delivered). Stages are suggested for v1.
+1. **Delivery / «وصّلّي حاجة» (build only after the 29 Dec 2026 launch):** the in-app courier role, distance-based fees, self-pickup, server-side Takka priority, and the errand rules are decided (see §7 and §7.10; spec: `docs/wasselli-7aga-spec.md`). Still open: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation. Give a usage estimate and wait for approval before writing any of this code; prefer small sequential PRs.
 2. **Cursor cloud Environment** for this repo.
 3. **Facebook group** for Obour / kitchen recruitment (content only with owner approval; agents must not post).
-4. **Real release keystore** (see `docs/release-apk.md`). Current distribution is a temporary APK.
-5. **Custom domain + Clerk production** instance. Also plan how kitchens that signed up on the Clerk development instance are preserved.
-6. **Google Play** launch (customers). Play Console is $25 one-time; new personal accounts also need a closed-testing period. See §8.2.
+4. **Release keystore — created 1 Dec 2026** (see §7.7 and `docs/release-apk.md`). Still pending owner approval: offsite backup, and a small Gradle signing-config PR (about 1% usage) so future APKs use the upload key. Current distributed APK `1.0.1+4` is still debug/test-signed.
+5. **Custom domain + Clerk production** instance. Domain candidates `takkaeg.com` or `takkafood.com` are pending owner purchase (see §7.8). Also plan how kitchens that signed up on the Clerk development instance are preserved.
+6. **Google Play** launch (customers). Play Console is $25 one-time. Closed testing: 12 testers for 14 consecutive days, starting about 8 Dec 2026, then target public listing 29 Dec 2026 (see §7.8 and §8.2). Owner still needs to open the account and name the testers.
 7. Owner should fix or delete vault entry `5270388` (Takka admin login has the wrong password). Admin login currently works via Clerk email code.
 8. Package «قِدرة الحي» (weekly menu, limited portions + cutoff, pickup windows, group cook) — discussion only, not implemented. If the owner writes that phrase, bring up the four proposals. Details are in the launch log.
 9. Still open product questions: commission vs subscription, cancellation / deposit **refund** policy, hygiene requirements before activating a kitchen. Taking a deposit is not itself a conflict with the 22 Nov 2026 notes: Takka already stores `DepositProof` deposits, and «cash outside the app» in those notes means delivery/courier money only (`docs/replica/summary.md`).
 10. Gmail 2-Step Verification / App Password for join-kitchen alert email was still locked as of 2026-11-16; do not assume SMTP is live.
-11. Firebase project registration for `com.takka.app`, `google-services.json`, and `FIREBASE_SERVICE_ACCOUNT_JSON` on Render — after Google account unlock. FCM scaffolding is already in APK 1.0.1. Approved in principle with the kitchen alert, but **postponed** until the domain is bought and the release keystore is created (see §8.2). See `docs/fcm-setup.md` and `docs/release-apk.md`.
+11. Firebase project registration for `com.takka.app`, `google-services.json`, and `FIREBASE_SERVICE_ACCOUNT_JSON` on Render. FCM scaffolding is already in APK 1.0.1. The upload keystore and its SHA fingerprints now exist (§7.7). Approved in principle with the kitchen alert, but **still postponed** until the domain is bought and the Gradle signing-config PR is approved, then register the SHA fingerprints in Firebase (see §8.2). See `docs/fcm-setup.md` and `docs/release-apk.md`.
+12. **Checkout quote N+1 fix** — pending owner approval (about 1–2% weekly usage). See §7.9. Do not start without approval.
 
 ---
 
@@ -308,9 +371,9 @@ These are **proposals**, not decisions. They do not override §7, §8, or §9. A
 **Phase 1: Unblock current work**
 
 1. **R2 rollout — done (18 Nov 2026).** Env vars are on both services, PR #7 is merged (`6c7dd1c`), and the image migration finished (2 copied, 2 database links updated, 0 failed). Keep `UPLOADTHING_TOKEN` until a few new uploads have been tested (see §6).
-2. **Real release keystore** before distributing any new APK to kitchens. Changing the signing key later forces kitchens to uninstall and reinstall. Back up the keystore in the owner's vault; if it is lost, the app cannot be updated. See `docs/release-apk.md`.
+2. **Real release keystore — created 1 Dec 2026** (see §7.7). Changing the signing key later forces kitchens to uninstall and reinstall, so future APKs should use this upload key after the Gradle signing-config PR is approved. Back the keystore up offsite (vault / Drive / the owner's computer); if it is lost, the app cannot be updated on Play. See `docs/release-apk.md`.
 3. **Join-kitchen alerts without waiting on Gmail:** the Gmail App Password is still locked (§8 item 10). Use the Telegram or webhook option already documented in `admin/.env.example`, or another email provider.
-4. **FCM push notifications** (§8 item 11): scaffolding is already in APK 1.0.1; what remains is the Firebase project, `google-services.json`, and Render vars so kitchens hear about new orders even when the app is closed. Pusher alone does not cover that. Approved in principle with the repeating kitchen alert, but **postponed** until the domain is bought and the release keystore is created (see §8.2). See `docs/fcm-setup.md`.
+4. **FCM push notifications** (§8 item 11): scaffolding is already in APK 1.0.1; what remains is the Firebase project, `google-services.json`, and Render vars so kitchens hear about new orders even when the app is closed. Pusher alone does not cover that. The upload keystore now exists (§7.7). Approved in principle with the repeating kitchen alert, but **still postponed** until the domain is bought and the signing-config PR is approved, then register the SHA fingerprints in Firebase (see §8.2). See `docs/fcm-setup.md`.
 
 **Phase 2: Product decisions before the first real order**
 
@@ -320,8 +383,8 @@ These are **proposals**, not decisions. They do not override §7, §8, or §9. A
 
 **Phase 3: Limited pilot**
 
-- Start with **3–5 kitchens in one neighborhood**, not 20 at once.
-- Test the full cycle end to end: order → deposit → preparation → pickup → review.
+- Start with **3–5 kitchens in one neighborhood**, not 20 at once. Current plan: Obour pilot **15–21 Dec 2026**, then public launch 29 Dec 2026 (see §7.8).
+- Test the full cycle end to end: order → deposit → preparation → pickup → review. Until the courier role ships, customers self-pick up or the kitchen delivers in its own way.
 - Run `npm run seed:demo:remove` before any real customer enters (see `docs/demo-data.md`).
 - Collect what blocked each kitchen in the app and fix it before expanding.
 
@@ -329,13 +392,13 @@ These are **proposals**, not decisions. They do not override §7, §8, or §9. A
 
 - Clerk production instance (needs the custom domain; see §8 item 5).
 - Privacy policy and terms of use (Google Play requires them).
-- Play Console registration ($25 one-time). New personal accounts need a closed-testing period before a public listing. Check Google's current requirements before fixing a launch date.
+- Play Console registration ($25 one-time). New personal accounts need closed testing with **12 testers for 14 consecutive days** before a public listing. Current plan: start that test about 8 Dec 2026, public listing 29 Dec 2026 (see §7.8).
 - Error monitoring on web and mobile — **Sentry wiring landed** (see §5 Sentry). Owner still needs GitHub secret `SENTRY_DSN_APP` for the APK; web uses Render `Sentry_key`.
 - Move off the Render free plan before real customers arrive. UptimeRobot keeps the services awake, but free instance hours are shared per workspace and may run out. Acceptable for the pilot, not for launch. At least TAKKA-App should move to Render Starter. Needs a working payment card (§4, §8.2).
 
 **Phase 5: Growth**
 
-- **Delivery / courier inside Takka** — design is decided in §7; implementation has not started and still needs a usage-size estimate and owner approval before any build. The only open product question is live map vs status stages (stages suggested for v1).
+- **Delivery / courier inside Takka, including «وصّلّي حاجة»** — design is decided in §7 and §7.10 (`docs/wasselli-7aga-spec.md`). Implementation has not started and should wait until **after the 29 Dec 2026 launch**. It still needs a usage-size estimate and owner approval before any build, in small PRs. Remaining product questions: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation.
 - «قِدرة الحي» package, once the core flow is proven.
 - Online payment if volume grows.
 
@@ -382,12 +445,12 @@ These concern how kitchens and customers work together inside the app. None of t
 
 Delivery (discussion points only; they must not conflict with the §7 decisions):
 
-The following are already **decided** in §7 and are not open proposals: freelance «مندوب تكة» couriers (the kitchen requests a courier when the food is ready; the nearest courier accepts); courier as a role inside the same Takka Flutter app (one Play app, built from scratch — not a separate app, not a mobile web page, and not the old prototype); fee by road distance (OSRM, admin-editable tiers in §7); customer self-pickup remains a core option. Implementation has not started. Still open: live map vs status stages (stages suggested for v1).
+The following are already **decided** in §7 and §7.10 and are not open proposals: freelance «مندوب تكة» couriers (the kitchen requests a courier when the food is ready; the nearest courier accepts); courier as a role inside the same Takka Flutter app (one Play app — not a separate app, not a mobile web page, and not the old prototype); couriers also carry «وصّلّي حاجة» pickup-and-drop jobs in Obour, with server-side priority for Takka food orders; no buy-on-behalf in v1; fee by road distance (OSRM, admin-editable tiers in §7); cash outside the app; customer self-pickup remains a core option; packaging and contents of errand shipments are the customer's responsibility, and the courier may inspect before packing. Implementation has not started and waits until after the 29 Dec 2026 launch. Still open: live map vs status stages (stages suggested for v1); commission collection; unclear-fault compensation.
 
 Remaining discussion points:
 
 - **Pickup** stays a core option and can be used in the pilot (`DeliveryType` already exists in §3) even before the courier flow is built.
-- **Operational responsibility (still open):** who is responsible for late, cold, or spilled orders? These answers should be written before any delivery code ships.
+- **Operational responsibility (working rule, some cases still open):** for food, prep/packing problems are the kitchen's, and problems after the courier collects are the courier's. For «وصّلّي حاجة», packaging and contents are the customer's; the courier is responsible for care after pickup, up to an admin cap. Still open: who pays when fault is unclear. Write the final wording into kitchen and courier terms before any delivery code ships (see §7.10).
 
 One account with multiple roles (proposal, needs a decision before the user base grows):
 
@@ -400,7 +463,7 @@ One account with multiple roles (proposal, needs a decision before the user base
 
 For kitchens:
 
-- **Loud, repeating sound alert** for new orders. Home kitchens are busy, and a missed order damages trust. Approved in principle with FCM (admin on/off and repeat duration), but **postponed** until the domain and release keystore are done (see §8.2).
+- **Loud, repeating sound alert** for new orders. Home kitchens are busy, and a missed order damages trust. Approved in principle with FCM (admin on/off and repeat duration), but **still postponed** until the domain is bought and the signing-config PR is approved (see §8.2).
 - **Open/Busy/Closed — done (PR #10, see §7.1).** Working hours are still open.
 - **Preparation time per item** does not exist. A **daily cap** exists only as `dishOfTheDayQty` for dish of the day, not for regular items or for a kitchen-wide daily order cap. Discuss with «قِدرة الحي».
 - **Quick-reply buttons** in order chat (for example "ready", "running 15 minutes late").
@@ -425,15 +488,15 @@ Suggested priority if only five are chosen: (1) sound alert plus working hours, 
 
 ## 8.2 Deferred decisions and paid-launch notes (2026-11-22)
 
-**FCM and the kitchen alert — postponed.** FCM push plus a loud, repeating kitchen alert for new orders (admin on/off and repeat duration) is approved in principle but **postponed** until the domain is bought and the release keystore is created. Do not start this build until then.
+**FCM and the kitchen alert — postponed.** FCM push plus a loud, repeating kitchen alert for new orders (admin on/off and repeat duration) is approved in principle. The upload keystore now exists (§7.7), but this is **still postponed** until the domain is bought and the Gradle signing-config PR is approved, then the SHA fingerprints can be registered in Firebase. Do not start this build until then.
 
 **In-app update — discussed, not approved.** Proposed shape: a new-version banner, an update button that opens a direct APK link (GitHub Releases or R2; a Drive link is not suitable), and an admin-controlled forced update with a kill switch. Remove the self-download path when moving to Play Store (Play will not allow the app to install its own APK). This depends on the release keystore and is **not approved**.
 
 **Paid services before public launch** (estimates — verify current prices before paying; needs a working payment card, see §4):
 
 - **Render Starter** for TAKKA-App at least (about $7 per service per month). UptimeRobot already keeps the services awake, but free instance hours are shared per workspace and may run out mid-month. Fine for the pilot, not for public launch.
-- **Google Play Console:** $25 one-time. New personal accounts need a closed-testing period (about two weeks) before a public listing.
-- **Domain** (about $10–20 per year). Needed for Clerk production and a production R2 hostname.
+- **Google Play Console:** $25 one-time. New personal accounts need closed testing with 12 testers for 14 consecutive days before a public listing (plan: start about 8 Dec 2026; see §7.8).
+- **Domain** (about $12 per year for `takkaeg.com` or `takkafood.com`; verify the live price before paying). Needed for Clerk production, `info@`, and a production R2 hostname. Owner buys; purchase still pending.
 
 Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry. Neon paid (about $19/month) is optional, for longer backups.
 
@@ -461,7 +524,14 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Checkout quote / geofence / cart (in PR #11): §7.2; read-only audit and remaining gaps: §7.3
 - Order history cursor pagination (PR #13): §7.4
 - Image compression, enhancement, and display watermark (PR #14): see “Images: compression, crop, enhance, watermark” under stack/models notes
-- Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026): §8.2
+- Sentry observability (PR #15): §5 Sentry and §7.6
+- Lean paginated kitchen feed (PR #16): §7.6
+- Mobile builds and street label (PRs #17–#19): §7.5
+- Release upload keystore (1 Dec 2026): §7.7
+- Launch roadmap and budget (target 29 Dec 2026): §7.8
+- Checkout quote N+1 (pending approval): §7.9
+- Courier role and «وصّلّي حاجة» (1 Dec 2026): §7.10 and `docs/wasselli-7aga-spec.md`
+- Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026, updated 1 Dec): §8.2
 - Clerk sessions: `docs/clerk-session.md`
 - Demo data: `docs/demo-data.md`
 - FCM: `docs/fcm-setup.md`
@@ -470,7 +540,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - R2 switch PR (merged, `6c7dd1c`): https://github.com/mhelaltrailer-droid/TAKKA/pull/7
 - Initial HANDOFF PR (merged, `07fb862`): https://github.com/mhelaltrailer-droid/TAKKA/pull/8
 - Latest distributed APK (`1.0.1+4` universal) Drive file: https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
-- Mobile builds and street label (PRs #17–#19): §7.5
+- Launch roadmap page: https://cursor.com/canvas/store-1ebaa6d4-19d8-49be-a924-367f175bf3f1/f098c760-a863-47d1-9608-8a0a94336bb0
 
 ---
 
