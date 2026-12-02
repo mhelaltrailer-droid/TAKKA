@@ -12,6 +12,9 @@ enum UserRole {
   CUSTOMER
   KITCHEN_OWNER
   ADMIN
+  /// Reserved for the courier mode («سِكّة»). Not assigned by any API yet: a courier
+  /// keeps their existing role and gets a CourierProfile instead.
+  COURIER
 }
 
 enum ApprovalStatus {
@@ -160,6 +163,7 @@ model User {
   notifications     Notification[]
   kitchenViews      KitchenViewEvent[]
   devicePushTokens  DevicePushToken[]
+  courierProfile    CourierProfile?           @relation("CourierProfileUser")
 
   @@index([isDemo])
 }
@@ -714,4 +718,169 @@ model KitchenSuspensionRecord {
 
   @@index([kitchenId, startedAt])
   @@index([startedAt])
+}
+
+// ---------------------------------------------------------------------------
+// «سِكّة» couriers: referral network + manual review (additive tables only).
+// ---------------------------------------------------------------------------
+
+/// pending → accepted/rejected after the admin phone interview. SUSPENDED = frozen by admin.
+enum CourierStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  SUSPENDED
+}
+
+/// SEED = created by an admin for the first couriers. COURIER = owned by an accepted courier.
+enum CourierReferralCodeKind {
+  SEED
+  COURIER
+}
+
+enum CourierReferralCodeStatus {
+  ACTIVE
+  FROZEN
+  REVOKED
+}
+
+enum CourierDocumentType {
+  NATIONAL_ID_FRONT
+  NATIONAL_ID_BACK
+  SELFIE
+  LICENSE
+  VEHICLE
+}
+
+/// Add-on profile for a User who registered as a courier with a referral code.
+/// Email is verified through Clerk like every other account. The phone number is
+/// verified MANUALLY by an admin (call + short interview), never by SMS.
+model CourierProfile {
+  id                    String                @id @default(cuid())
+  userId                String                @unique
+  status                CourierStatus         @default(PENDING)
+  fullName              String
+  /// Normalized 01XXXXXXXXX. Unique so the same number cannot register twice.
+  phoneNumber           String                @unique
+  /// motorcycle | bicycle | walking | car (admin may extend).
+  vehicleType           String
+  /// HMAC-SHA256 of the 14-digit national ID. The raw number is never stored.
+  nationalIdHash        String                @unique
+  /// App-generated install UUID (not a hardware id). Used only to flag duplicates.
+  installId             String?
+  /// Why the application needs extra attention (shared install, etc.). Shown to the reviewer.
+  flaggedReason         String?
+  /// Manual phone verification (admin called the courier).
+  phoneVerifiedAt       DateTime?
+  phoneVerifiedByUserId String?
+  interviewNotes        String?
+  interviewedAt         DateTime?
+  reviewedAt            DateTime?
+  reviewedByUserId      String?
+  rejectionReason       String?
+  suspendedAt           DateTime?
+  suspendedReason       String?
+  /// Referral tree. referrerCourierId = null for couriers who joined with an admin seed code.
+  referrerCourierId     String?
+  referralCodeUsedId    String?
+  /// 0 for seed couriers, parent depth + 1 otherwise.
+  depth                 Int                   @default(0)
+  /// Ancestor ids as "/idA/idB/" (root = "/"). Upline = split path, branch = prefix match.
+  path                  String                @default("/")
+  seedLabel             String?
+  completedJobs         Int                   @default(0)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  user                  User                  @relation("CourierProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  referrer              CourierProfile?       @relation("CourierReferrer", fields: [referrerCourierId], references: [id], onDelete: SetNull)
+  referred              CourierProfile[]      @relation("CourierReferrer")
+  referralCodeUsed      CourierReferralCode?  @relation("CourierCodeUsedBy", fields: [referralCodeUsedId], references: [id], onDelete: SetNull)
+  ownedCodes            CourierReferralCode[] @relation("CourierCodeOwner")
+  documents             CourierDocument[]
+
+  @@index([status, createdAt])
+  @@index([referrerCourierId])
+  @@index([path])
+  @@index([installId])
+}
+
+model CourierReferralCode {
+  id               String                    @id @default(cuid())
+  /// Normalized upper-case code, e.g. SK-7H3K9Q.
+  code             String                    @unique
+  kind             CourierReferralCodeKind
+  ownerCourierId   String?
+  /// Per-code override of the default cap. Null = use SekkaPolicy.referralDefaultMaxUses.
+  maxUsesOverride  Int?
+  usedCount        Int                       @default(0)
+  status           CourierReferralCodeStatus @default(ACTIVE)
+  /// Admin label for seed codes (also copied to the seed courier's seedLabel).
+  label            String?
+  note             String?
+  createdByAdminId String?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  owner            CourierProfile?           @relation("CourierCodeOwner", fields: [ownerCourierId], references: [id], onDelete: Cascade)
+  usedBy           CourierProfile[]          @relation("CourierCodeUsedBy")
+  referrals        CourierReferral[]
+
+  @@index([ownerCourierId])
+  @@index([status])
+}
+
+/// One row per referred courier: which code, who referred, and when.
+model CourierReferral {
+  id                String              @id @default(cuid())
+  codeId            String
+  referrerCourierId String?
+  referredCourierId String              @unique
+  depth             Int
+  createdAt         DateTime            @default(now())
+  /// Set when an admin gives the slot back (for example the application was rejected).
+  slotReleasedAt    DateTime?
+  code              CourierReferralCode @relation(fields: [codeId], references: [id], onDelete: Cascade)
+
+  @@index([codeId, createdAt])
+  @@index([referrerCourierId])
+}
+
+/// Verification images. fileUrl follows the same rule as KitchenDocument (private storage key or URL).
+model CourierDocument {
+  id                 String              @id @default(cuid())
+  courierId          String
+  documentType       CourierDocumentType
+  fileUrl            String
+  verificationStatus ApprovalStatus      @default(PENDING)
+  reviewNotes        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  courier            CourierProfile      @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@index([courierId])
+}
+
+/// Singleton row id = "default". Edited at /dashboard/admin/sekka-policy.
+/// Columns have no schema defaults on purpose: the app seeds the row from
+/// sekka-policy-rules.ts on first read and the admin dashboard is the source of truth after that.
+model SekkaPolicy {
+  id                          String   @id
+  /// Master switch for the customer-facing «سِكّة» service and the courier job flow. Off by default.
+  sekkaEnabled                Boolean
+  /// Lets people register as couriers (needs a referral code). Off by default.
+  courierSignupEnabled        Boolean
+  /// When true a valid referral code is mandatory at courier signup.
+  referralRequireCode         Boolean
+  /// Default max uses per referral code. A code can override it.
+  referralDefaultMaxUses      Int
+  /// Signups on a single code per hour before the code is auto-frozen.
+  referralMaxSignupsPerHour   Int
+  /// Completed jobs a courier needs before their own code works (0 = immediately).
+  referralCodeUnlockJobs      Int
+  /// Kitchen ID rule: enforce at all.
+  kitchenIdEnforcementEnabled Boolean
+  /// Completed orders after which the kitchen sees a warning to upload its ID.
+  kitchenIdWarnAfterOrders    Int
+  /// Completed orders after which the kitchen cannot accept new orders without an ID.
+  kitchenIdBlockAfterOrders   Int
+  updatedAt                   DateTime @updatedAt
 }
