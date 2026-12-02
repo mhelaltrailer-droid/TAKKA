@@ -9,6 +9,8 @@ import {
   VEHICLE_LABELS,
   branchPrefix,
 } from "@/lib/courier-review";
+import { PrivateDocumentImage } from "@/components/private-document-image";
+import { COURIER_DOCUMENT_LABELS, missingRequiredDocuments } from "@/lib/courier-readiness";
 import { db } from "@/lib/db";
 import { getSekkaPolicy } from "@/lib/sekka-policy";
 
@@ -18,6 +20,7 @@ import {
   reactivateCourier,
   rejectCourier,
   releaseReferralSlot,
+  reviewCourierDocument,
   saveInterview,
   setCodeCap,
   suspendCourier,
@@ -58,6 +61,7 @@ export default async function AdminCourierDetailPage({
   if (!courier) notFound();
 
   const policy = await getSekkaPolicy();
+  const missingDocs = missingRequiredDocuments(courier.documents);
   const uplineProfiles = await db.courierProfile.findMany({
     where: { id: { in: uplineIds(courier.path) } },
     select: { id: true, fullName: true, status: true },
@@ -257,27 +261,50 @@ export default async function AdminCourierDetailPage({
 
       <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold">المستندات</h2>
+        {missingDocs.length > 0 ? (
+          <p className="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            ناقص: {missingDocs.map((t) => COURIER_DOCUMENT_LABELS[t]).join("، ")}.
+            المندوب مش هيقدر يستلم أول طلب قبل ما يرفعهم.
+          </p>
+        ) : null}
         {courier.documents.length === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">
-            لسه مفيش مستندات مرفوعة (رفع الصور بيتضاف مع شاشات المندوب).
+            لسه مفيش مستندات مرفوعة من التطبيق.
           </p>
         ) : (
-          <ul className="mt-2 space-y-1 text-sm">
+          <ul className="mt-3 space-y-5">
             {courier.documents.map((d) => (
-              <li key={d.id}>
-                {d.documentType} ·{" "}
-                {d.fileUrl.startsWith("http") ? (
-                  <a
-                    href={d.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline"
-                  >
-                    فتح
-                  </a>
-                ) : (
-                  "مخزّن في مكان خاص (الفتح برابط مؤقت بعد دمج التخزين الخاص)"
-                )}
+              <li key={d.id} className="rounded-2xl border border-zinc-200 p-4">
+                <p className="text-sm font-bold">
+                  {COURIER_DOCUMENT_LABELS[d.documentType]} ·{" "}
+                  <span className="font-normal text-zinc-600">
+                    {d.verificationStatus === "APPROVED"
+                      ? "تمت الموافقة"
+                      : d.verificationStatus === "REJECTED"
+                        ? "مرفوضة (المندوب هيرفعها تاني)"
+                        : "قيد المراجعة"}
+                  </span>
+                </p>
+                <PrivateDocumentImage
+                  storedUrl={d.fileUrl}
+                  alt={COURIER_DOCUMENT_LABELS[d.documentType]}
+                />
+                <form action={reviewCourierDocument} className="mt-3 flex flex-wrap gap-2">
+                  <input type="hidden" name="courierId" value={courier.id} />
+                  <input type="hidden" name="documentId" value={d.id} />
+                  <input
+                    name="notes"
+                    placeholder="سبب الرفض (لو هترفض)"
+                    defaultValue={d.reviewNotes ?? ""}
+                    className={inputClass}
+                  />
+                  <button name="decision" value="APPROVED" className={buttonClass}>
+                    موافقة
+                  </button>
+                  <button name="decision" value="REJECTED" className={ghostButtonClass}>
+                    رفض الصورة
+                  </button>
+                </form>
               </li>
             ))}
           </ul>

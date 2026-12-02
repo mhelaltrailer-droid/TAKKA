@@ -167,6 +167,11 @@ export async function uploadImageFile(params: {
     throw new UploadValidationError("غير مصرح برفع هذا الملف.");
   }
 
+  // Courier documents go only through the presigned private upload (ownership checked there).
+  if (params.purpose === "courierDocument") {
+    throw new UploadValidationError("استخدم الرفع الآمن لمستندات المندوب.");
+  }
+
   if (params.file.size <= 0) {
     throw new UploadValidationError("الملف فارغ.");
   }
