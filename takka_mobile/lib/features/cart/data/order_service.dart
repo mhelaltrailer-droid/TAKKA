@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_config.dart';
+import '../../courier/data/courier_delivery.dart';
 import 'cart_store.dart';
 
 class OrderService {
@@ -281,6 +282,7 @@ class OrderService {
           .toList(),
       nextCursor: _pageCursor(json['nextCursor']),
       hasMore: json['hasMore'] == true,
+      sekkaEnabled: json['sekkaEnabled'] == true,
     );
   }
 
@@ -584,11 +586,15 @@ class OrderListPage<T> {
     required this.orders,
     required this.nextCursor,
     required this.hasMore,
+    this.sekkaEnabled = false,
   });
 
   final List<T> orders;
   final String? nextCursor;
   final bool hasMore;
+
+  /// Kitchen orders only: «سِكّة» is on, so the kitchen may request a courier.
+  final bool sekkaEnabled;
 }
 
 class CustomerAddress {
@@ -801,6 +807,7 @@ class CustomerOrderDetails {
     required this.deliveredAt,
     required this.completedAt,
     required this.cancelCustomerMessage,
+    this.courierDelivery,
   });
 
   factory CustomerOrderDetails.fromJson(Map<String, dynamic> json) {
@@ -841,9 +848,12 @@ class CustomerOrderDetails {
       deliveredAt: _parseDate(json['deliveredAt']),
       completedAt: _parseDate(json['completedAt']),
       cancelCustomerMessage: json['cancelCustomerMessage']?.toString(),
+      courierDelivery: CustomerCourierDelivery.fromJson(json['courierDelivery']),
     );
   }
 
+  /// «سِكّة» courier for this order (code, courier name/phone), if any.
+  final CustomerCourierDelivery? courierDelivery;
   final String id;
   final String orderNumber;
   final String status;
@@ -968,6 +978,7 @@ class KitchenOrderSummary {
     required this.deliveryLongitude,
     required this.latestDepositProof,
     required this.items,
+    this.courierJob,
   });
 
   factory KitchenOrderSummary.fromJson(Map<String, dynamic> json) {
@@ -994,9 +1005,12 @@ class KitchenOrderSummary {
       items: (json['items'] as List<dynamic>? ?? const [])
           .map((item) => OrderLineItem.fromJson(item as Map<String, dynamic>))
           .toList(),
+      courierJob: KitchenCourierJobInfo.fromJson(json['courierJob']),
     );
   }
 
+  /// «سِكّة» courier state (no delivery code), if the kitchen requested one.
+  final KitchenCourierJobInfo? courierJob;
   final String id;
   final String orderNumber;
   final String status;
