@@ -139,7 +139,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       MobileAppUser user = MobileAppUser(
         userId: '',
         appUserId: '',
-        fullName: widget.displayName.isNotEmpty ? widget.displayName : 'مستخدم تكة',
+        fullName: widget.displayName.isNotEmpty ? widget.displayName : 'مستخدم تكّة',
         role: 'customer',
         email: null,
         phoneNumber: null,
@@ -367,7 +367,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     return Scaffold(
       appBar: widget.embeddedInShell
           ? AppBar(
-              title: const Text('تكة'),
+              title: const Text('تكّة'),
               actions: [
                 IconButton(
                   onPressed: () {
@@ -385,7 +385,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ],
             )
           : AppBar(
-              title: Text(widget.isGuest ? 'تكة · زائر' : 'تكة - العميل'),
+              title: Text(widget.isGuest ? 'تكّة · زائر' : 'تكّة - العميل'),
               actions: [
                 if (widget.isGuest)
                   TextButton(
@@ -768,7 +768,7 @@ class _WelcomeCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'تكة',
+                'تكّة',
                 style: theme.textTheme.titleLarge?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w900,

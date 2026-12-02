@@ -139,7 +139,7 @@ describe("kitchen order rules", () => {
     assert.equal(ownerCanLiftSuspension("LEVEL_1"), true);
     assert.equal(ownerCanLiftSuspension("LEVEL_2"), false);
     assert.match(suspensionMessageFor("LEVEL_1", policy), /فهمت/);
-    assert.match(suspensionMessageFor("LEVEL_2", policy), /فريق تكة/);
+    assert.match(suspensionMessageFor("LEVEL_2", policy), /فريق تكّة/);
     assert.doesNotMatch(suspensionMessageFor("LEVEL_2", policy), /فهمت/);
   });
 

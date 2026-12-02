@@ -59,7 +59,7 @@ describe("smtpAlertConfig", () => {
       SMTP_PORT: "465",
       SMTP_USER: "takkaapp.eg@gmail.com",
       SMTP_PASS: "app-password",
-      SMTP_FROM: "تكة <takkaapp.eg@gmail.com>",
+      SMTP_FROM: "تكّة <takkaapp.eg@gmail.com>",
     });
     assert.deepEqual(config, {
       host: "smtp.gmail.com",
@@ -67,7 +67,7 @@ describe("smtpAlertConfig", () => {
       secure: true,
       user: "takkaapp.eg@gmail.com",
       pass: "app-password",
-      from: "تكة <takkaapp.eg@gmail.com>",
+      from: "تكّة <takkaapp.eg@gmail.com>",
       to: "takkaapp.eg@gmail.com",
     });
   });
@@ -91,14 +91,14 @@ describe("buildKitchenJoinAlertEmail", () => {
   it("builds an Arabic subject and body with WhatsApp, src label, Cairo time, and admin link", () => {
     const mail = buildKitchenJoinAlertEmail(lead, {
       to: "takkaapp.eg@gmail.com",
-      from: "تكة <takkaapp.eg@gmail.com>",
+      from: "تكّة <takkaapp.eg@gmail.com>",
       now: new Date("2026-11-15T14:30:00.000Z"),
       adminUrl: "https://takka-admin.onrender.com/dashboard/admin/leads",
     });
 
     assert.equal(
       mail.subject,
-      "طلب انضمام مطبخ جديد – بايو إنستجرام – تكة",
+      "طلب انضمام مطبخ جديد – بايو إنستجرام – تكّة",
     );
     assert.equal(mail.to, "takkaapp.eg@gmail.com");
     assert.match(mail.text, /^المصدر: بايو إنستجرام \(ig_bio\)/m);
@@ -122,12 +122,12 @@ describe("buildKitchenJoinAlertEmail", () => {
       { ...lead, source: null },
       {
         to: "takkaapp.eg@gmail.com",
-        from: "تكة <takkaapp.eg@gmail.com>",
+        from: "تكّة <takkaapp.eg@gmail.com>",
       },
     );
     assert.equal(
       missing.subject,
-      "طلب انضمام مطبخ جديد – مباشر / غير معروف – تكة",
+      "طلب انضمام مطبخ جديد – مباشر / غير معروف – تكّة",
     );
     assert.match(missing.text, /^المصدر: مباشر \/ غير معروف/m);
 
@@ -135,10 +135,10 @@ describe("buildKitchenJoinAlertEmail", () => {
       { ...lead, source: "radio_ad" },
       {
         to: "takkaapp.eg@gmail.com",
-        from: "تكة <takkaapp.eg@gmail.com>",
+        from: "تكّة <takkaapp.eg@gmail.com>",
       },
     );
-    assert.equal(unknown.subject, "طلب انضمام مطبخ جديد – radio_ad – تكة");
+    assert.equal(unknown.subject, "طلب انضمام مطبخ جديد – radio_ad – تكّة");
     assert.match(unknown.text, /^المصدر: radio_ad/m);
     assert.equal(unknown.text.includes("بايو"), false);
   });
@@ -187,7 +187,7 @@ describe("notifyKitchenJoinLead", () => {
         SMTP_PORT: "465",
         SMTP_USER: "takkaapp.eg@gmail.com",
         SMTP_PASS: "app-password",
-        SMTP_FROM: "تكة <takkaapp.eg@gmail.com>",
+        SMTP_FROM: "تكّة <takkaapp.eg@gmail.com>",
         JOIN_KITCHEN_ALERT_EMAIL_TO: "takkaapp.eg@gmail.com",
         TELEGRAM_BOT_TOKEN: "123:token",
         TELEGRAM_CHAT_ID: "555",
@@ -206,7 +206,7 @@ describe("notifyKitchenJoinLead", () => {
     assert.equal(mails.length, 1);
     assert.equal(
       mails[0].subject,
-      "طلب انضمام مطبخ جديد – بايو إنستجرام – تكة",
+      "طلب انضمام مطبخ جديد – بايو إنستجرام – تكّة",
     );
     assert.equal(mails[0].to, "takkaapp.eg@gmail.com");
     assert.match(mails[0].text, /بايو إنستجرام \(ig_bio\)/);

@@ -55,7 +55,7 @@ export function ImageSettingsForm({
         />
         <span>
           <span className="block text-sm font-semibold text-[#3b2418]">
-            إظهار علامة تكة المائية عند العرض
+            إظهار علامة تكّة المائية عند العرض
           </span>
           <span className="mt-1 block text-xs leading-6 text-zinc-500">
             لا تُحرق داخل الملف المخزّن — تظهر فقط فوق صور الأصناف والغلاف في

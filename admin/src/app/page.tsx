@@ -32,7 +32,7 @@ export default async function Home() {
           <header className="flex items-center justify-between gap-4">
             <img
               src="/takka-logo.png"
-              alt="تكة"
+              alt="تكّة"
               className="h-12 w-12 rounded-full object-cover shadow-sm md:h-14 md:w-14"
             />
             {isClerkConfigured ? (
@@ -51,10 +51,10 @@ export default async function Home() {
 
           <div className="max-w-2xl space-y-7 pb-10 pt-16">
             <h1 className="font-[family-name:var(--font-display)] text-5xl font-bold text-white md:text-7xl">
-              تكة
+              تكّة
             </h1>
             <p className="text-2xl font-medium text-[#ffd7b0] md:text-3xl">
-              كله على تكة
+              كله على تكّة
             </p>
             <p className="max-w-xl text-base leading-8 text-white/80 md:text-lg">
               نفس تجربة تطبيق الأندرويد على الويب: سجّل برقم هاتفك، اختر عميل أو

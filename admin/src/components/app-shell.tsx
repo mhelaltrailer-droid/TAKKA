@@ -70,7 +70,7 @@ export function AppShell({
                 alt=""
                 className="h-9 w-9 rounded-full object-cover"
               />
-              تكة
+              تكّة
             </Link>
             <div className="flex items-center gap-3">
               {userId ? (

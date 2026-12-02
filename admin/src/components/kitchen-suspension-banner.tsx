@@ -31,7 +31,7 @@ export function KitchenSuspensionBanner({
         throw new Error(body.error || "تعذر تأكيد قراءة التنبيه.");
       }
       if (body.requiresAdmin) {
-        throw new Error("الإيقاف ده محتاج إعادة تفعيل من إدارة تكة.");
+        throw new Error("الإيقاف ده محتاج إعادة تفعيل من إدارة تكّة.");
       }
       router.refresh();
     } catch (err) {
@@ -50,7 +50,7 @@ export function KitchenSuspensionBanner({
       <p className="mt-2 text-sm leading-6 text-amber-900">
         {canAcknowledge
           ? "العملاء يشوفون المطبخ مشغول ولا يستطيعون الطلب لحد ما تضغط «فهمت»."
-          : "العملاء يشوفون المطبخ مشغول. قراءة التنبيه لا تفك هذا الإيقاف، وفريق تكة فقط يقدر يعيد التفعيل."}
+          : "العملاء يشوفون المطبخ مشغول. قراءة التنبيه لا تفك هذا الإيقاف، وفريق تكّة فقط يقدر يعيد التفعيل."}
       </p>
       {canAcknowledge ? (
         <button

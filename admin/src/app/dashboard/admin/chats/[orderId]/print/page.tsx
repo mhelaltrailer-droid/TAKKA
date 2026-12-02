@@ -69,7 +69,7 @@ export default async function AdminChatPrintPage({
     <main className="min-h-screen bg-white px-6 py-8 text-zinc-900" dir="rtl">
       <div className="mx-auto max-w-3xl">
         <PrintTrigger
-          title={`تكة — أرشيف ${order.orderNumber}`}
+          title={`تكّة — أرشيف ${order.orderNumber}`}
           backHref={`/dashboard/admin/chats/${order.id}`}
         />
 

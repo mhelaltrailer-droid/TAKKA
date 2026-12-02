@@ -22,9 +22,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "تكة | كله على تكة",
+  title: "تكّة | كله على تكّة",
   description:
-    "تكة منصة تربط العملاء بالمطابخ المنزلية لطلب الأكل البيتي بسهولة وسرعة داخل نطاقهم القريب.",
+    "تكّة منصة تربط العملاء بالمطابخ المنزلية لطلب الأكل البيتي بسهولة وسرعة داخل نطاقهم القريب.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -55,7 +55,7 @@ String buildOrderSupportMessage({
   String? note,
 }) {
   final lines = <String>[
-    'السلام عليكم، أنا عميل على تكة ومحتاج مساعدة.',
+    'السلام عليكم، أنا عميل على تكّة ومحتاج مساعدة.',
     'رقم الطلب: ${orderNumber.trim()}',
     'المطبخ: ${kitchenName.trim()}',
     'المشكلة: ${problemLabel.trim()}',

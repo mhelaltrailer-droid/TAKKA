@@ -1,7 +1,7 @@
-export const JOIN_KITCHEN_TITLE = "أكلك حلو؟ مكانك معانا | تكة";
+export const JOIN_KITCHEN_TITLE = "أكلك حلو؟ مكانك معانا | تكّة";
 
 export const JOIN_KITCHEN_DESCRIPTION =
-  "الأكل البيتي كله على تكة. سجّلي مطبخك من البيت، وفريق تكة هيتواصل معاكي على واتساب.";
+  "الأكل البيتي كله على تكّة. سجّلي مطبخك من البيت، وفريق تكّة هيتواصل معاكي على واتساب.";
 
 export const JOIN_KITCHEN_ORIGIN = "https://takka-app.onrender.com";
 

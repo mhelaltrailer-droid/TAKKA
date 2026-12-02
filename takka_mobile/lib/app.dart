@@ -617,7 +617,7 @@ String _resolveDisplayName(ClerkAuthState authState) {
     return username;
   }
 
-  return 'مستخدم تكة';
+  return 'مستخدم تكّة';
 }
 
 class _MissingConfigScreen extends StatelessWidget {
@@ -643,7 +643,7 @@ class _MissingConfigScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'شغّل التطبيق باستخدام `--dart-define=CLERK_PUBLISHABLE_KEY=...` حتى تعمل المصادقة الحقيقية داخل تطبيق تكة.',
+                    'شغّل التطبيق باستخدام `--dart-define=CLERK_PUBLISHABLE_KEY=...` حتى تعمل المصادقة الحقيقية داخل تطبيق تكّة.',
                     textAlign: TextAlign.center,
                   ),
                 ],

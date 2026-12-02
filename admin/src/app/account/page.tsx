@@ -40,7 +40,7 @@ export default async function AccountPage() {
     }),
   ]);
 
-  const fullName = dbUser?.fullName || user.fullName || "مستخدم تكة";
+  const fullName = dbUser?.fullName || user.fullName || "مستخدم تكّة";
   const phone = formatPhone(dbUser?.phoneNumber ?? user.phoneNumber);
   const isKitchen = user.role === "kitchen_owner";
 

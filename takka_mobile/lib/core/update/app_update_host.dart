@@ -238,7 +238,7 @@ class _AppUpdateHostState extends State<AppUpdateHost> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      title: 'تكة',
+      title: 'تكّة',
       debugShowCheckedModeBanner: false,
       theme: buildTakkaTheme(),
       home: widget.home,
@@ -258,8 +258,8 @@ class _UpdateDialog extends StatelessWidget {
         ? ''
         : 'النسخة ${remote.latestVersion}';
     final body = forced
-        ? 'النسخة اللي عندك قديمة ومش هتقدر تكمل استخدام تكة بيها. حمّل النسخة الجديدة عشان تفضل تطلب وتستقبل الطلبات.'
-        : 'نزلت نسخة أحدث من تكة. حدّث التطبيق لما يناسبك.';
+        ? 'النسخة اللي عندك قديمة ومش هتقدر تكمل استخدام تكّة بيها. حمّل النسخة الجديدة عشان تفضل تطلب وتستقبل الطلبات.'
+        : 'نزلت نسخة أحدث من تكّة. حدّث التطبيق لما يناسبك.';
 
     return PopScope(
       canPop: !forced,

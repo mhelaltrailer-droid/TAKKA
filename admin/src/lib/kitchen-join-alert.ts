@@ -102,9 +102,9 @@ export function buildKitchenJoinAlertEmail(
       : `${sourceLabel} (${sourceCode})`
     : sourceLabel;
 
-  const subject = `طلب انضمام مطبخ جديد – ${sourceLabel} – تكة`;
+  const subject = `طلب انضمام مطبخ جديد – ${sourceLabel} – تكّة`;
   const text = [
-    "طلب انضمام مطبخ جديد على تكة",
+    "طلب انضمام مطبخ جديد على تكّة",
     `المصدر: ${sourceDetail}`,
     "",
     `الاسم: ${lead.fullName}`,
@@ -119,7 +119,7 @@ export function buildKitchenJoinAlertEmail(
 
   const html = `
 <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.7;color:#5C3016">
-  <p style="font-size:16px;font-weight:700;margin:0 0 4px">طلب انضمام مطبخ جديد على تكة</p>
+  <p style="font-size:16px;font-weight:700;margin:0 0 4px">طلب انضمام مطبخ جديد على تكّة</p>
   <p style="margin:0 0 12px;font-size:15px"><strong>المصدر:</strong> ${escapeHtml(sourceDetail)}</p>
   <ul style="padding-inline-start:18px;margin:0">
     <li><strong>الاسم:</strong> ${escapeHtml(lead.fullName)}</li>

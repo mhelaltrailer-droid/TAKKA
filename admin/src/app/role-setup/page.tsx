@@ -22,7 +22,7 @@ export default async function RoleSetupPage() {
           <h1 className="text-2xl font-bold">اختيار نوع الحساب</h1>
           <p className="text-sm leading-7 text-[#6b4a3a]">
             {allowFirstTimeChoice
-              ? "اختر المسار الذي تريد متابعته داخل تكة — عميل أو مطبخ."
+              ? "اختر المسار الذي تريد متابعته داخل تكّة — عميل أو مطبخ."
               : hasKitchen
                 ? "يمكنك التبديل بين مسار العميل ومسار المطبخ لنفس الحساب."
                 : "حسابك الحالي عميل. لإنشاء مطبخ أكمل نموذج الانضمام."}

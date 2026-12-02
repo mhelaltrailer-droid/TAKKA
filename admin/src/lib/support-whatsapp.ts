@@ -49,7 +49,7 @@ export function buildOrderSupportMessage(input: {
   note?: string | null;
 }): string {
   const lines = [
-    "السلام عليكم، أنا عميل على تكة ومحتاج مساعدة.",
+    "السلام عليكم، أنا عميل على تكّة ومحتاج مساعدة.",
     `رقم الطلب: ${input.orderNumber.trim()}`,
     `المطبخ: ${input.kitchenName.trim()}`,
     `المشكلة: ${input.problemLabel.trim()}`,

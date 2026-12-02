@@ -347,7 +347,7 @@ class KitchenManagementService {
       );
     }
     if (json['requiresAdmin'] == true) {
-      throw Exception('الإيقاف ده محتاج إعادة تفعيل من إدارة تكة.');
+      throw Exception('الإيقاف ده محتاج إعادة تفعيل من إدارة تكّة.');
     }
   }
 }

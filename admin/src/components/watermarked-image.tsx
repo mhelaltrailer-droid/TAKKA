@@ -57,7 +57,7 @@ export function WatermarkedImage({
         aria-hidden
       >
         <p className="text-[10px] font-semibold leading-tight text-white/90">
-          تكة
+          تكّة
         </p>
         {kitchenName?.trim() ? (
           <p className="truncate text-[9px] leading-tight text-white/75">

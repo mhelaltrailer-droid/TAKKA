@@ -96,7 +96,7 @@ export function OrderSupportButton({
               عندي مشكلة في الطلب
             </h3>
             <p className="mt-2 text-sm leading-7 text-[#6b4a3a]">
-              اختار نوع المشكلة. هنتسجلها عند تكة ونفتح واتساب برسالة فيها رقم
+              اختار نوع المشكلة. هنتسجلها عند تكّة ونفتح واتساب برسالة فيها رقم
               الطلب واسم المطبخ.
             </p>
             <div className="mt-4 space-y-2">
