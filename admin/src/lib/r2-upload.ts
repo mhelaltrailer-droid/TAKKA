@@ -1,3 +1,4 @@
+import { isPrivateStoredUrl } from "./private-media-url";
 import { type AppRole } from "./roles";
 
 /**
@@ -39,13 +40,14 @@ const EXTENSION_TO_CONTENT_TYPE: Record<string, AllowedImageContentType> = {
 
 /** Same byte limits the UploadThing routers and /api/uploads enforce. */
 export const UPLOAD_PURPOSES = {
-  kitchenLogo: { maxBytes: 4 * 1024 * 1024, adminOnly: false },
-  kitchenCover: { maxBytes: 8 * 1024 * 1024, adminOnly: false },
-  kitchenDocument: { maxBytes: 8 * 1024 * 1024, adminOnly: false },
-  menuItemImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false },
-  depositProofImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false },
-  chatImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false },
-  promoBannerImage: { maxBytes: 8 * 1024 * 1024, adminOnly: true },
+  kitchenLogo: { maxBytes: 4 * 1024 * 1024, adminOnly: false, private: false },
+  kitchenCover: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
+  // National ID / selfie / verification docs: private R2 bucket only.
+  kitchenDocument: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: true },
+  menuItemImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
+  depositProofImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
+  chatImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
+  promoBannerImage: { maxBytes: 8 * 1024 * 1024, adminOnly: true, private: false },
 } as const;
 
 export type UploadPurpose = keyof typeof UPLOAD_PURPOSES;
@@ -53,7 +55,7 @@ export type UploadPurpose = keyof typeof UPLOAD_PURPOSES;
 const PURPOSE_PREFIX: Record<UploadPurpose, string> = {
   kitchenLogo: "kitchens",
   kitchenCover: "kitchens",
-  kitchenDocument: "kitchens",
+  kitchenDocument: "documents",
   menuItemImage: "menu-items",
   depositProofImage: "deposit-proofs",
   chatImage: "chat",
@@ -68,6 +70,11 @@ export class UploadValidationError extends Error {
     super(message);
     this.name = "UploadValidationError";
   }
+}
+
+
+export function isPrivateUploadPurpose(purpose: UploadPurpose): boolean {
+  return UPLOAD_PURPOSES[purpose].private;
 }
 
 export function isUploadPurpose(value: string): value is UploadPurpose {
@@ -239,6 +246,27 @@ export function isR2PublicUrl(
   return Boolean(expected && actual && expected === actual);
 }
 
+/** Object key from a public R2 URL, or null when the host or path is invalid. */
+export function objectKeyFromPublicUrl(
+  url: string,
+  publicBase: string | null | undefined,
+): string | null {
+  if (!isR2PublicUrl(url, publicBase)) {
+    return null;
+  }
+
+  try {
+    const key = new URL(url.trim()).pathname
+      .split("/")
+      .filter(Boolean)
+      .map((segment) => decodeURIComponent(segment))
+      .join("/");
+    return key || null;
+  } catch {
+    return null;
+  }
+}
+
 export function isUploadThingUrl(url: string): boolean {
   const host = hostnameOf(url);
   if (!host) {
@@ -300,6 +328,7 @@ export function migrationKeyForUrl(rawUrl: string): string | null {
 export type StoredImageClass =
   | "empty"
   | "r2"
+  | "r2-private"
   | "uploadthing"
   | "invalid-uploadthing"
   | "other";
@@ -311,6 +340,10 @@ export function classifyStoredImageUrl(
   const trimmed = url?.trim() ?? "";
   if (!trimmed) {
     return "empty";
+  }
+
+  if (isPrivateStoredUrl(trimmed)) {
+    return "r2-private";
   }
 
   if (isR2PublicUrl(trimmed, publicBase)) {

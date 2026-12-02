@@ -120,7 +120,12 @@ Custom domain is postponed; production URLs stay on `*.onrender.com` for now.
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 
-The five R2 variables were added on **both** TAKKA-admin (`srv-dagg3nek1f9s73cq6ht0`) and TAKKA-App (`srv-dagiuaid0e5s73cmn9f0`) on 18 Nov 2026. Do not print their values.
+**To add on both services (owner sets these; do not print values):**
+
+- `R2_PRIVATE_BUCKET` (recommended name: `takka-private-docs`) — private bucket for national-ID / selfie / verification images. Required after the private-documents PR is merged, before kitchens upload new ID photos.
+- Optional: `R2_PRIVATE_ACCESS_KEY_ID` and `R2_PRIVATE_SECRET_ACCESS_KEY` — only if the private bucket uses a different API token. Otherwise the existing `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` are reused, and that token must be allowed to read/write the private bucket as well as `takka-media`.
+
+The five public-R2 variables were added on **both** TAKKA-admin (`srv-dagg3nek1f9s73cq6ht0`) and TAKKA-App (`srv-dagiuaid0e5s73cmn9f0`) on 18 Nov 2026. Do not print their values.
 
 `admin/.env.example` also documents optional vars (not all are necessarily set on Render): `MOBILE_APP_*` (in-app update prompt), `SUPPORT_WHATSAPP_NUMBER`, SMTP / join-kitchen alert vars (`SMTP_*`, `JOIN_KITCHEN_ALERT_*`, optional Telegram and webhook), Firebase (`FIREBASE_SERVICE_ACCOUNT_JSON` or `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`), and Sentry (`Sentry_key` / `SENTRY_DSN`).
 
@@ -180,6 +185,32 @@ What the merged R2 work does:
 - Admin migration page: `/dashboard/admin/media` — Preview, then Execute batch (20 images per batch). Originals are not deleted. Non-UploadThing URLs (including demo) are left alone.
 
 **Image migration (done, 18 Nov 2026 afternoon):** 2 images copied, 2 database links updated, 0 failed, 0 remaining. The existing images were test data and will be deleted later. Keep `UPLOADTHING_TOKEN` until a few **new** uploads have been tested.
+
+### Private verification documents (2026-12-02)
+
+**Problem:** kitchen national-ID (and any future selfie / ID) uploads used the same public R2 bucket and public URL as dish photos and logos. Anyone with the link could open the image.
+
+**Decision:** `kitchenDocument` uploads go to a **separate private R2 bucket** (`R2_PRIVATE_BUCKET`). Dish photos, logos, covers, banners, chat, and deposit proofs stay on the public bucket, unchanged.
+
+How it works:
+
+- New ID uploads: presigned PUT (or the legacy server POST) writes to the private bucket. The database stores `r2-private:<object-key>` in `KitchenDocument.fileUrl`, not a public URL. No Prisma schema change.
+- Existing mobile/web forms only keep `http(s)` values, so the upload API also returns a non-resolving stand-in `https://r2-private.takka.local/<key>`. Kitchen profile GET maps locators back to that stand-in so an already-shipped APK still treats the ID as uploaded and saves it. The stand-in host is not a real CDN and is not publicly readable.
+- Admin review (`/dashboard/admin/kitchens/[id]`) calls `POST /api/admin/private-media` (Clerk admin only) and receives a **5-minute** presigned GET URL. Legacy public `fileUrl` values are returned as-is.
+- If `R2_PRIVATE_BUCKET` is missing, new ID uploads fail closed with an Arabic error. Public image uploads are unaffected.
+
+**Owner setup (before or right after merge; do not put secrets in chat):**
+
+1. In Cloudflare R2, create a bucket (e.g. `takka-private-docs`) with **no** public development URL and **no** custom domain.
+2. Copy the same CORS rules as `takka-media` (`GET`, `PUT`, `POST` from `takka-app.onrender.com` and `takka-admin.onrender.com`).
+3. Extend the existing `takka-render` API token (object read/write) to include the new bucket, **or** create a new token and set the optional `R2_PRIVATE_*` key vars. Keys stay in the vault / Render dashboard.
+4. Set `R2_PRIVATE_BUCKET` on **both** Render services.
+5. After deploy, optionally copy already-public ID images into the private bucket (does **not** delete the public objects):
+   - Dry run: `cd admin && npx tsx scripts/migrate-public-id-docs.ts`
+   - Apply: `cd admin && npx tsx scripts/migrate-public-id-docs.ts --apply`
+   Take a Neon backup first. After checking a few admin previews, public copies can be deleted by hand later.
+
+A new APK is **not** required for this security fix. After upload, an old app may show «تعذر عرض الصورة» on the ID preview (the stand-in URL is not a real image) but it still saves «تم الرفع» and the locator. A later APK can show a placeholder instead of `Image.network`.
 
 ### Images: compression, crop, enhance, watermark (2026-11-23)
 

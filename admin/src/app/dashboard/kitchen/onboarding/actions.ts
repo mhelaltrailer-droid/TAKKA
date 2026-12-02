@@ -12,6 +12,7 @@ import { assertObourLocation } from "@/lib/districts";
 import { KITCHEN_COORDS_REQUIRED } from "@/lib/kitchen-onboarding-copy";
 import { isValidLatLng } from "@/lib/maps";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
+import { normalizeDocumentFileUrl } from "@/lib/private-media-url";
 import { slugify } from "@/lib/slug";
 
 function getString(formData: FormData, key: string) {
@@ -170,7 +171,7 @@ export async function saveKitchenOnboarding(formData: FormData) {
           id: existingDocument.id,
         },
         data: {
-          fileUrl: nationalIdImageUrl,
+          fileUrl: normalizeDocumentFileUrl(nationalIdImageUrl),
           verificationStatus: ApprovalStatus.PENDING,
           reviewNotes: null,
         },
@@ -180,7 +181,7 @@ export async function saveKitchenOnboarding(formData: FormData) {
         data: {
           kitchenId: kitchen.id,
           documentType: "national_id",
-          fileUrl: nationalIdImageUrl,
+          fileUrl: normalizeDocumentFileUrl(nationalIdImageUrl),
           verificationStatus: ApprovalStatus.PENDING,
         },
       });

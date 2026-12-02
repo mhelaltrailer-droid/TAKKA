@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PrivateDocumentImage } from "@/components/private-document-image";
 import { StatusPill } from "@/components/status-pill";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { requireRole } from "@/lib/auth";
@@ -239,22 +240,11 @@ export default async function AdminKitchenReviewPage({
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-semibold">المستندات</h2>
           {nationalId?.fileUrl ? (
-            <div className="mt-4 space-y-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={nationalId.fileUrl}
-                alt="البطاقة الشخصية"
-                className="max-h-80 rounded-2xl border object-contain"
-              />
-              <a
-                href={nationalId.fileUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex text-sm font-medium text-[var(--brand-secondary)] underline"
-              >
-                فتح الصورة في تبويب جديد
-              </a>
-            </div>
+            <PrivateDocumentImage
+              storedUrl={nationalId.fileUrl}
+              documentId={nationalId.id}
+              alt="البطاقة الشخصية"
+            />
           ) : (
             <p className="mt-3 text-sm text-red-600">لا توجد صورة بطاقة مرفوعة.</p>
           )}

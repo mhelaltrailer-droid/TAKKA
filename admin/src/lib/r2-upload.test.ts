@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { presignPut, resetR2ClientForTests } from "./r2-client";
+import { toPrivateLocator } from "./private-media-url";
 import {
   UploadValidationError,
   buildObjectKey,
   classifyStoredImageUrl,
+  isPrivateUploadPurpose,
   migrationKeyForUrl,
+  objectKeyFromPublicUrl,
   publicObjectUrl,
   validatePresignRequest,
 } from "./r2-upload";
@@ -220,6 +223,19 @@ describe("buildObjectKey", () => {
       }).startsWith("promos/"),
       true,
     );
+
+    assert.equal(
+      buildObjectKey({
+        purpose: "kitchenDocument",
+        ownerId: OWNER,
+        extension: "jpg",
+        id: "eeeeeeee-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      }),
+      `documents/${OWNER}/eeeeeeee-bbbb-4ccc-8ddd-eeeeeeeeeeee.jpg`,
+    );
+    assert.equal(isPrivateUploadPurpose("kitchenDocument"), true);
+    assert.equal(isPrivateUploadPurpose("kitchenLogo"), false);
+    assert.equal(isPrivateUploadPurpose("menuItemImage"), false);
   });
 
   it("uses a safe entity id and ignores path tricks", () => {
@@ -257,6 +273,14 @@ describe("buildObjectKey", () => {
       publicObjectUrl(`${PUBLIC_BASE}/`, key),
       `${PUBLIC_BASE}/${key}`,
     );
+    assert.equal(
+      objectKeyFromPublicUrl(`${PUBLIC_BASE}/${key}`, PUBLIC_BASE),
+      key,
+    );
+    assert.equal(
+      objectKeyFromPublicUrl("https://example.com/kitchens/a/b.jpg", PUBLIC_BASE),
+      null,
+    );
   });
 });
 
@@ -273,6 +297,13 @@ describe("migration keys", () => {
     assert.equal(
       classifyStoredImageUrl(`${PUBLIC_BASE}/kitchens/a/b.jpg`, PUBLIC_BASE),
       "r2",
+    );
+    assert.equal(
+      classifyStoredImageUrl(
+        toPrivateLocator("documents/owner/11111111-2222-4333-8444-555555555555.jpg"),
+        PUBLIC_BASE,
+      ),
+      "r2-private",
     );
     assert.equal(
       classifyStoredImageUrl("https://utfs.io/f/abc123", PUBLIC_BASE),
@@ -317,12 +348,14 @@ describe("presignPut", () => {
       R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
       R2_BUCKET: process.env.R2_BUCKET,
       R2_PUBLIC_URL: process.env.R2_PUBLIC_URL,
+      R2_PRIVATE_BUCKET: process.env.R2_PRIVATE_BUCKET,
     };
     process.env.R2_ACCOUNT_ID = "account-id";
     process.env.R2_ACCESS_KEY_ID = "access-key";
     process.env.R2_SECRET_ACCESS_KEY = "secret-key";
     process.env.R2_BUCKET = "takka-media";
     process.env.R2_PUBLIC_URL = PUBLIC_BASE;
+    process.env.R2_PRIVATE_BUCKET = "takka-private-docs";
     resetR2ClientForTests();
 
     try {
@@ -349,6 +382,55 @@ describe("presignPut", () => {
       );
       assert.doesNotMatch(signed.uploadUrl, /checksum/i);
       assert.equal(signed.headers["x-amz-checksum-crc32"], undefined);
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      }
+      resetR2ClientForTests();
+    }
+  });
+
+  it("signs private document PUTs against the private bucket and returns a non-public url", async () => {
+    const previous = {
+      R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+      R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+      R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+      R2_BUCKET: process.env.R2_BUCKET,
+      R2_PUBLIC_URL: process.env.R2_PUBLIC_URL,
+      R2_PRIVATE_BUCKET: process.env.R2_PRIVATE_BUCKET,
+    };
+    process.env.R2_ACCOUNT_ID = "account-id";
+    process.env.R2_ACCESS_KEY_ID = "access-key";
+    process.env.R2_SECRET_ACCESS_KEY = "secret-key";
+    process.env.R2_BUCKET = "takka-media";
+    process.env.R2_PUBLIC_URL = PUBLIC_BASE;
+    process.env.R2_PRIVATE_BUCKET = "takka-private-docs";
+    resetR2ClientForTests();
+
+    try {
+      const key = `documents/${OWNER}/11111111-2222-4333-8444-555555555555.jpg`;
+      const signed = await presignPut({
+        key,
+        contentType: "image/jpeg",
+        contentLength: 128,
+        access: "private",
+      });
+
+      assert.equal(
+        signed.url,
+        `https://r2-private.takka.local/${key}`,
+      );
+      assert.equal(signed.url.startsWith(PUBLIC_BASE), false);
+      const signedUrl = new URL(signed.uploadUrl);
+      assert.equal(
+        signedUrl.host,
+        "takka-private-docs.account-id.r2.cloudflarestorage.com",
+      );
+      assert.match(signed.uploadUrl, /X-Amz-Signature=/);
     } finally {
       for (const [key, value] of Object.entries(previous)) {
         if (value === undefined) {
