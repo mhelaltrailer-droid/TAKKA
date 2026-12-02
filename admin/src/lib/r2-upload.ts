@@ -44,6 +44,8 @@ export const UPLOAD_PURPOSES = {
   kitchenCover: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
   // National ID / selfie / verification docs: private R2 bucket only.
   kitchenDocument: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: true },
+  // Courier ID front/back, live selfie, vehicle papers: private R2 bucket only.
+  courierDocument: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: true },
   menuItemImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
   depositProofImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
   chatImage: { maxBytes: 8 * 1024 * 1024, adminOnly: false, private: false },
@@ -56,6 +58,7 @@ const PURPOSE_PREFIX: Record<UploadPurpose, string> = {
   kitchenLogo: "kitchens",
   kitchenCover: "kitchens",
   kitchenDocument: "documents",
+  courierDocument: "courier-documents",
   menuItemImage: "menu-items",
   depositProofImage: "deposit-proofs",
   chatImage: "chat",
@@ -355,4 +358,12 @@ export function classifyStoredImageUrl(
   }
 
   return migrationKeyForUrl(trimmed) ? "uploadthing" : "invalid-uploadthing";
+}
+
+/**
+ * Courier documents are always scoped to the uploader's own app user id (the
+ * client-sent entityId is ignored) so a courier can only reference their own keys.
+ */
+export function courierDocumentKeyPrefix(ownerId: string): string {
+  return `${PURPOSE_PREFIX.courierDocument}/${ownerId}/`;
 }

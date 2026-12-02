@@ -7,6 +7,7 @@ import {
   isPrivateUploadPurpose,
   validatePresignRequest,
 } from "@/lib/r2-upload";
+import { db } from "@/lib/db";
 import { requireUploadApiUser } from "@/lib/server-upload";
 
 export async function handlePresignUpload(request: Request) {
@@ -39,11 +40,28 @@ export async function handlePresignUpload(request: Request) {
       role: user.role,
     });
 
+    if (validated.purpose === "courierDocument") {
+      const courier = await db.courierProfile.findUnique({
+        where: { userId: user.appUserId },
+        select: { status: true },
+      });
+      if (!courier || (courier.status !== "PENDING" && courier.status !== "ACCEPTED")) {
+        return NextResponse.json(
+          { error: "سجّل كمندوب الأول عشان ترفع المستندات." },
+          { status: 403 },
+        );
+      }
+    }
+
     const key = buildObjectKey({
       purpose: validated.purpose,
       ownerId: user.appUserId,
       extension: validated.extension,
-      entityId: typeof body.entityId === "string" ? body.entityId : null,
+      // Courier documents are always scoped to the uploader, never a client-sent id.
+      entityId:
+        validated.purpose !== "courierDocument" && typeof body.entityId === "string"
+          ? body.entityId
+          : null,
     });
 
     const signed = await presignPut({

@@ -170,6 +170,20 @@ describe("validatePresignRequest", () => {
       "kitchenDocument",
     );
   });
+
+  it("keeps courier documents private under a courier-documents prefix", () => {
+    const v = validatePresignRequest({
+      purpose: "courierDocument",
+      contentType: "image/jpeg",
+      size: 100,
+      role: "customer",
+    });
+    assert.equal(v.purpose, "courierDocument");
+    assert.match(
+      buildObjectKey({ purpose: "courierDocument", ownerId: OWNER, extension: "jpg" }),
+      /^courier-documents\/[^/]+\/[^/]+\.jpg$/u,
+    );
+  });
 });
 
 describe("buildObjectKey", () => {

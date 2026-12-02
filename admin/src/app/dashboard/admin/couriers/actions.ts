@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  ApprovalStatus,
   CourierReferralCodeStatus,
   CourierStatus,
 } from "@prisma/client";
@@ -392,4 +393,45 @@ export async function updateSekkaPolicy(formData: FormData) {
   if (!result.ok) return result;
   revalidatePath("/dashboard/admin/sekka-policy");
   return { ok: true as const, error: null };
+}
+
+/** Approve or reject one uploaded courier document. A rejected one counts as missing for the gate. */
+export async function reviewCourierDocument(formData: FormData) {
+  const admin = await requireRole(["admin"]);
+  const courierId = field(formData, "courierId");
+  const documentId = field(formData, "documentId");
+  const decision = field(formData, "decision");
+  const notes = field(formData, "notes").slice(0, 500);
+  const page = `/dashboard/admin/couriers/${courierId}`;
+
+  if (decision !== "APPROVED" && decision !== "REJECTED") {
+    back(page, "قرار غير صالح.");
+  }
+  if (decision === "REJECTED" && notes.length < 3) {
+    back(page, "اكتب سبب رفض الصورة.");
+  }
+
+  const document = await db.courierDocument.findFirst({
+    where: { id: documentId, courierId },
+    select: { id: true },
+  });
+  if (!document) back(page, "المستند مش موجود.");
+
+  await db.courierDocument.update({
+    where: { id: document.id },
+    data: {
+      verificationStatus:
+        decision === "APPROVED" ? ApprovalStatus.APPROVED : ApprovalStatus.REJECTED,
+      reviewNotes: decision === "REJECTED" ? notes : null,
+    },
+  });
+  await logAction(
+    admin.appUserId,
+    "courier_document",
+    document.id,
+    decision === "APPROVED" ? "COURIER_DOCUMENT_APPROVED" : "COURIER_DOCUMENT_REJECTED",
+    notes || undefined,
+  );
+  refresh(courierId);
+  redirect(page);
 }

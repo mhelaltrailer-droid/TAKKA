@@ -2,8 +2,13 @@ import { CourierReferralCodeKind } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { requireCourierApiUser } from "@/lib/courier-api";
+import {
+  REQUIRED_COURIER_DOCUMENT_TYPES,
+  courierReadiness,
+} from "@/lib/courier-readiness";
 import { effectiveMaxUses, firstName } from "@/lib/courier-referral";
 import { db } from "@/lib/db";
+import { toClientDocumentUrl } from "@/lib/private-media-url";
 import { getSekkaPolicy } from "@/lib/sekka-policy";
 
 /** The signed-in user's courier status, own referral code, and who they referred. */
@@ -20,6 +25,14 @@ export async function GET() {
       rejectionReason: true,
       phoneVerifiedAt: true,
       depth: true,
+      documents: {
+        select: {
+          documentType: true,
+          fileUrl: true,
+          verificationStatus: true,
+          reviewNotes: true,
+        },
+      },
       ownedCodes: {
         where: { kind: CourierReferralCodeKind.COURIER },
         select: {
@@ -54,6 +67,20 @@ export async function GET() {
     rejectionReason: profile.rejectionReason,
     phoneVerified: Boolean(profile.phoneVerifiedAt),
     depth: profile.depth,
+    documents: {
+      required: REQUIRED_COURIER_DOCUMENT_TYPES,
+      items: profile.documents.map((d) => ({
+        type: d.documentType,
+        url: toClientDocumentUrl(d.fileUrl),
+        status: d.verificationStatus,
+        reviewNotes: d.reviewNotes,
+      })),
+    },
+    // Server-side gate for the first order (admin accepted + ID front/back + selfie).
+    readiness: courierReadiness({
+      status: profile.status,
+      documents: profile.documents,
+    }),
     referralCode: own
       ? {
           code: own.code,
