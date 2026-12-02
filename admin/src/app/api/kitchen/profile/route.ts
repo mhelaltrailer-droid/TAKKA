@@ -9,6 +9,7 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
 import { districtSortOrder } from "@/lib/district-order";
 import { assertObourLocation } from "@/lib/districts";
@@ -65,8 +66,10 @@ export async function GET() {
       },
     });
 
+    const idGate = kitchen ? await getKitchenIdGate(kitchen.id) : null;
+
     if (!kitchen) {
-      return NextResponse.json({ kitchen });
+      return NextResponse.json({ kitchen, idGate });
     }
 
     return NextResponse.json({
@@ -77,6 +80,7 @@ export async function GET() {
           fileUrl: toClientDocumentUrl(document.fileUrl),
         })),
       },
+      idGate,
     });
   } catch (error) {
     const message =

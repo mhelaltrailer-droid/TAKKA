@@ -13,6 +13,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { normalizeRejectReason } from "@/lib/kitchen-response";
 import { createNotification } from "@/lib/notifications";
 import { getAllowedNextStatuses } from "@/lib/order-status";
@@ -49,6 +50,7 @@ async function getKitchenOrder(orderId: string) {
     },
     select: {
       id: true,
+      kitchenId: true,
       orderNumber: true,
       status: true,
       deliveryType: true,
@@ -70,6 +72,11 @@ export async function acceptOrder(formData: FormData) {
   const orderId = getString(formData, "orderId");
   const deliveryFeeRaw = getString(formData, "deliveryFee");
   const order = await getKitchenOrder(orderId);
+
+  const idGate = await getKitchenIdGate(order.kitchenId);
+  if (idGate.state === "blocked") {
+    throw new Error(idGate.message ?? "لازم ترفع صورة البطاقة الأول.");
+  }
 
   if (order.status !== OrderStatus.PENDING_KITCHEN_APPROVAL) {
     throw new Error("هذا الطلب لم يعد في مرحلة انتظار القبول.");
