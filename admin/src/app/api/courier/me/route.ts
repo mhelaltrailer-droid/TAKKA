@@ -23,6 +23,7 @@ export async function GET() {
       id: true,
       status: true,
       rejectionReason: true,
+      vehicleType: true,
       phoneVerifiedAt: true,
       depth: true,
       documents: {
@@ -65,6 +66,7 @@ export async function GET() {
     signupEnabled: policy.courierSignupEnabled,
     status: profile.status,
     rejectionReason: profile.rejectionReason,
+    vehicleType: profile.vehicleType,
     phoneVerified: Boolean(profile.phoneVerifiedAt),
     depth: profile.depth,
     documents: {
