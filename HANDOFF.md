@@ -89,6 +89,8 @@ Both services: Node, `rootDir` = `admin`, branch `main`, region Oregon, **free**
 
 On 18 Nov 2026 afternoon, a TAKKA-admin deploy failed with a Turbopack error resolving the Cairo Google font (`@vercel/turbopack-next/internal/font/google/font`). A plain retry was not enough. A deploy with **`clearCache=true`** went live at **3:35 PM Africa/Cairo (UTC+2)**. If that font error appears again, retry with a cache-clearing deploy rather than only rebuilding.
 
+The same Cairo / Turbopack cache error recurred on 2 Dec 2026 after the PR #20 auto-deploy. A `clearCache=true` redeploy (`dep-dc7u7fd9el5s7398q2t0`, commit `574064b`) went live at 11:27 AM Africa/Cairo (UTC+2); `https://takka-admin.onrender.com/api/health` returned HTTP 200.
+
 UptimeRobot pings `/api/health` about every 5 minutes, which keeps the free Render services awake. That ping must stay a **DB-free JSON response** so Neon can scale to zero between real traffic (see §7.11). Fine for the pilot. Free instance hours are shared per Render workspace and may run out mid-month; do not assume a paid plan. See §8.2 for what should be paid before public launch.
 
 There is **no** `NEXT_PUBLIC_TAKKA_SURFACE` env var on these services. Do not add it unless the owner asks.
