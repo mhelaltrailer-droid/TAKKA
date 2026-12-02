@@ -25,7 +25,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 |---|---|
 | `admin/` | Next.js 16 app: public/customer web surface, kitchen dashboard, admin dashboard, and all APIs (Prisma + Clerk). Render `rootDir` is this folder. |
 | `takka_mobile/` | Flutter app for customers and kitchens (`clerk_flutter` / `clerk_auth`). Android applicationId / namespace: `com.takka.app`. Local fork: `takka_mobile/packages/clerk_auth` (Clerk FAPI null `passkey.name`). |
-| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «سِكّة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch) |
+| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «سِكّة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch), `competitor-screens-analysis.md` (تحليل 21 لقطة من تطبيق «طبلية» وأفكار لتكّة، 2 ديسمبر 2026) |
 | `marketing/` | Marketing assets and copy |
 | `admin/.env.example` | Env var **names** and comments. Never commit real values. |
 | `.github/workflows/release-apk.yml` | APK release workflow |
@@ -555,6 +555,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Launch roadmap and budget (target 29 Dec 2026): §7.8
 - Checkout quote N+1 (pending approval): §7.9
 - Courier role and «سِكّة» (renamed 2 Dec 2026 from «وصّلّي حاجة»): §7.10 and `docs/wasselli-7aga-spec.md`
+- Competitor screenshots analysis, Tablya (2 Dec 2026, ideas ranked, quick wins, clean-room note): `docs/competitor-screens-analysis.md`
 - WhatsApp AI support agent (2 Dec 2026, post-launch plan): `docs/whatsapp-ai-agent-spec.md`
 - Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026, updated 1 Dec): §8.2
 - Clerk sessions: `docs/clerk-session.md`
