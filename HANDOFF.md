@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 1 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 2 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -89,7 +89,7 @@ Both services: Node, `rootDir` = `admin`, branch `main`, region Oregon, **free**
 
 On 18 Nov 2026 afternoon, a TAKKA-admin deploy failed with a Turbopack error resolving the Cairo Google font (`@vercel/turbopack-next/internal/font/google/font`). A plain retry was not enough. A deploy with **`clearCache=true`** went live at **3:35 PM Africa/Cairo (UTC+2)**. If that font error appears again, retry with a cache-clearing deploy rather than only rebuilding.
 
-UptimeRobot pings `/api/health` about every 5 minutes, which keeps the free services awake. That is fine for the pilot. Free instance hours are shared per Render workspace and may run out mid-month; do not assume a paid plan. See §8.2 for what should be paid before public launch.
+UptimeRobot pings `/api/health` about every 5 minutes, which keeps the free Render services awake. That ping must stay a **DB-free JSON response** so Neon can scale to zero between real traffic (see §7.11). Fine for the pilot. Free instance hours are shared per Render workspace and may run out mid-month; do not assume a paid plan. See §8.2 for what should be paid before public launch.
 
 There is **no** `NEXT_PUBLIC_TAKKA_SURFACE` env var on these services. Do not add it unless the owner asks.
 
@@ -233,7 +233,7 @@ Decided and in this PR (do not treat it as an open proposal). Values below are t
 - Each suspension is a `KitchenSuspensionRecord` (level, reason, start, end, how it ended: kitchen «فهمت», admin reactivate and which user, or upgraded to level 2). `AdminAction` also logs `KITCHEN_SUSPENDED` / `KITCHEN_REACTIVATED`.
 - Accept/reject writes durable `kitchenRespondedAt` and `kitchenResponse` so later status changes do not erase the decision. Admin audit: `/dashboard/admin/kitchen-performance` (sortable overview) and `/dashboard/admin/kitchens/[id]/audit` (date range, counts, acceptance rate, average response, ratings, complaints, suspension history).
 
-**How the timeout runs on Render.** No extra service and no required env var. `GET /api/health` awaits the sweep. UptimeRobot already pings that about every 5 minutes, which also keeps the free web service awake, so a timed-out order is cancelled on the next ping after the deadline (worst case about timeout + 5 minutes). The same sweep runs when a kitchen opens its profile or orders, when a customer opens orders, and when an order is created. Optional `GET` or `POST /api/cron/kitchen-acceptance` runs it too. If `CRON_SECRET` is set, that route requires header `x-cron-secret` or `Authorization: Bearer <secret>`. The health sweep does not use the secret. TAKKA-admin still owns `prisma db push`; do not add it back to TAKKA-App. The schema change is additive for `db push`: new enum values are not used as column defaults in the same change, new order/kitchen columns are nullable, and `KitchenOrderPolicy` / `KitchenSuspensionRecord` are new tables.
+**How the timeout runs on Render.** No extra service and no required env var. The sweep runs when a kitchen opens its profile or orders, when a customer opens orders, and when an order is created. Optional `GET` or `POST /api/cron/kitchen-acceptance` runs it too. If `CRON_SECRET` is set, that route requires header `x-cron-secret` or `Authorization: Bearer <secret>`. `GET /api/health` must stay a **DB-free** uptime ping (UptimeRobot uses it about every 5 minutes to keep the free web service awake). Do not hook the sweep to `/api/health` again: from 22 Nov 2026 that combination kept Neon compute awake and burned most of the free CU-hour allowance (see §7.11). TAKKA-admin still owns `prisma db push`; do not add it back to TAKKA-App. The schema change is additive for `db push`: new enum values are not used as column defaults in the same change, new order/kitchen columns are nullable, and `KitchenOrderPolicy` / `KitchenSuspensionRecord` are new tables.
 
 ---
 
@@ -344,6 +344,19 @@ Decided 1 Dec 2026:
 Still open (not blocking the 29 Dec launch): Takka's commission rate on errands and how it is collected; who pays compensation when fault is unclear; starting admin numbers (max parcel value, weight/size, wait time, cancel and return fees).
 
 ---
+
+## 7.11 Neon CU-hours and a DB-free health ping (2026-12-02)
+
+On 29 Nov 2026 Neon emailed that the production compute (endpoint `ep-divine-art-ae4d79u9`, branch production, autoscaling 0.25–2 CU) had used about 80 of 100 free CU-hours, with zero real app users.
+
+Root cause: UptimeRobot has kept TAKKA-App awake 24/7 since about 16 Nov 2026 (15:00 Africa/Cairo). From the 22 Nov deploy of PR #10, `GET /api/health` also ran `sweepOverdueKitchenOrders()` on every ~5-minute ping. Neon scale-to-zero needs about 5 minutes with no activity, so the database never slept. 0.25 CU × 24 h × ~13 days ≈ 80 CU-hours.
+
+Fix (this PR): `/api/health` is a JSON-only ping again. The sweep stays on order and kitchen reads and on `/api/cron/kitchen-acceptance`. UptimeRobot can keep pinging `/api/health` so the Render free service stays up for the pilot; Neon can then scale to zero.
+
+**Owner action in the Neon dashboard (agents must not change Neon settings):** set max CU to 0.25 (so a spike cannot bill at 8×) and confirm Scale to zero is on (default 5 minutes). If the health sweep were left in place, a new month's 100 CU-hours would burn at about 6 CU-h/day and run out around mid-month.
+
+---
+
 
 ## 8. Next steps
 

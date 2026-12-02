@@ -27,10 +27,10 @@ let inFlight: Promise<SweepResult> | null = null;
  * window. Safe to call often: each order is claimed with a conditional
  * update, and overlapping calls share one in-process run.
  *
- * On Render this is driven by the existing UptimeRobot ping of /api/health
- * (about every 5 minutes, which also keeps the free web service awake) and
- * by lazy calls from order and kitchen reads. No separate worker is required.
- * Busy status does not expire here.
+ * On Render this is driven by lazy calls from order and kitchen reads, and
+ * by optional GET/POST /api/cron/kitchen-acceptance. /api/health must stay a
+ * DB-free uptime ping so Neon can scale to zero; do not hook the sweep to
+ * it again. No separate worker is required. Busy status does not expire here.
  */
 export function sweepOverdueKitchenOrders(now = new Date()) {
   if (inFlight) {
