@@ -13,6 +13,7 @@ import {
   UPLOAD_PURPOSES,
   type UploadPurpose,
   buildObjectKey,
+  isPrivateUploadPurpose,
   isUploadPurpose,
 } from "@/lib/r2-upload";
 import { type AppRole, isAppRole } from "@/lib/roles";
@@ -190,6 +191,7 @@ export async function uploadImageFile(params: {
     key,
     body,
     contentType: "image/webp",
+    access: isPrivateUploadPurpose(params.purpose) ? "private" : "public",
   });
 
   return {

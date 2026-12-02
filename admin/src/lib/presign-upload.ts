@@ -4,6 +4,7 @@ import { presignPut } from "@/lib/r2-client";
 import {
   UploadValidationError,
   buildObjectKey,
+  isPrivateUploadPurpose,
   validatePresignRequest,
 } from "@/lib/r2-upload";
 import { requireUploadApiUser } from "@/lib/server-upload";
@@ -49,6 +50,7 @@ export async function handlePresignUpload(request: Request) {
       key,
       contentType: validated.contentType,
       contentLength: validated.size,
+      access: isPrivateUploadPurpose(validated.purpose) ? "private" : "public",
     });
 
     return NextResponse.json({

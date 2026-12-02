@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { prepareImageForUpload } from "@/lib/client-image-prepare";
 import { IMAGE_MAX_LONG_EDGE } from "@/lib/image-settings";
+import { isPrivateStoredUrl } from "@/lib/private-media-url";
 
 type UploadFieldProps = {
   endpoint:
@@ -135,6 +136,15 @@ export function UploadField({
   );
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localPreview) {
+        URL.revokeObjectURL(localPreview);
+      }
+    };
+  }, [localPreview]);
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -151,6 +161,13 @@ export function UploadField({
     try {
       const prepared = await prepareImageForUpload(file, endpoint);
       const result = await uploadWithProgress(prepared, endpoint, setProgress);
+      const preview = URL.createObjectURL(prepared);
+      setLocalPreview((previous) => {
+        if (previous) {
+          URL.revokeObjectURL(previous);
+        }
+        return preview;
+      });
       setFileUrl(result.url);
       setStatus("done");
       setProgress(100);
@@ -174,14 +191,18 @@ export function UploadField({
       ) : null}
 
       <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-4">
-        {fileUrl ? (
+        {localPreview || (fileUrl && !isPrivateStoredUrl(fileUrl)) ? (
           <div className="mb-3 overflow-hidden rounded-xl border border-zinc-200 bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={fileUrl}
+              src={localPreview || fileUrl}
               alt={label}
               className="max-h-40 w-full object-contain"
             />
+          </div>
+        ) : fileUrl && isPrivateStoredUrl(fileUrl) ? (
+          <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-xs leading-6 text-emerald-800">
+            تم حفظ الصورة في تخزين خاص. تظهر للأدمن فقط برابط مؤقت.
           </div>
         ) : null}
 

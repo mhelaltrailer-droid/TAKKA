@@ -15,6 +15,10 @@ import { assertObourLocation } from "@/lib/districts";
 import { KITCHEN_COORDS_REQUIRED } from "@/lib/kitchen-onboarding-copy";
 import { isValidLatLng } from "@/lib/maps";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
+import {
+  normalizeDocumentFileUrl,
+  toClientDocumentUrl,
+} from "@/lib/private-media-url";
 import { slugify } from "@/lib/slug";
 
 type KitchenProfilePayload = {
@@ -61,7 +65,19 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ kitchen });
+    if (!kitchen) {
+      return NextResponse.json({ kitchen });
+    }
+
+    return NextResponse.json({
+      kitchen: {
+        ...kitchen,
+        documents: kitchen.documents.map((document) => ({
+          ...document,
+          fileUrl: toClientDocumentUrl(document.fileUrl),
+        })),
+      },
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "تعذر تحميل بيانات المطبخ.";
@@ -220,7 +236,7 @@ export async function POST(request: Request) {
             id: existingDocument.id,
           },
           data: {
-            fileUrl: payload.nationalIdImageUrl.trim(),
+            fileUrl: normalizeDocumentFileUrl(payload.nationalIdImageUrl),
             verificationStatus: ApprovalStatus.PENDING,
             reviewNotes: null,
           },
@@ -230,7 +246,7 @@ export async function POST(request: Request) {
           data: {
             kitchenId: kitchen.id,
             documentType: "national_id",
-            fileUrl: payload.nationalIdImageUrl.trim(),
+            fileUrl: normalizeDocumentFileUrl(payload.nationalIdImageUrl),
             verificationStatus: ApprovalStatus.PENDING,
           },
         });
