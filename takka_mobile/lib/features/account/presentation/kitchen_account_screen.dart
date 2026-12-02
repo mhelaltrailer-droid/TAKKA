@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
 import '../../home/data/customer_discovery_service.dart';
+import '../../courier/presentation/courier_entry_tile.dart';
 import 'delete_account_confirm_dialog.dart';
 
 class KitchenAccountScreen extends StatefulWidget {
@@ -162,6 +163,7 @@ class _KitchenAccountScreenState extends State<KitchenAccountScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                const CourierEntryTile(),
                 _row(
                   icon: Icons.logout_rounded,
                   title: 'تسجيل الخروج',

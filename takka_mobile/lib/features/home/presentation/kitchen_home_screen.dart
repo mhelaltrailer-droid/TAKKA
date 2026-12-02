@@ -16,7 +16,9 @@ import '../../../core/ui/confirm_destructive.dart';
 import '../../../core/ui/friendly_error.dart';
 import '../../account/presentation/kitchen_account_screen.dart';
 import '../../auth/data/mobile_me_service.dart';
+import '../../kitchen_management/data/kitchen_id_gate.dart';
 import '../../kitchen_management/data/kitchen_management_service.dart';
+import '../../kitchen_management/presentation/kitchen_id_gate_banner.dart';
 import '../../kitchen_management/presentation/kitchen_menu_management_screen.dart';
 import '../../kitchen_management/presentation/kitchen_onboarding_screen.dart';
 import '../../kitchen_management/presentation/kitchen_stats_screen.dart';
@@ -43,6 +45,7 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
   final _service = const KitchenManagementService();
   final _meService = const MobileMeService();
   KitchenProfileData? _profile;
+  KitchenIdGate? _idGate;
   bool _profileLoading = true;
   bool _availabilityBusy = false;
   bool _ackBusy = false;
@@ -118,10 +121,14 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
     try {
       final authState = ClerkAuth.of(context, listen: false);
       final token = await authState.sessionToken();
-      final profile = await _service.loadProfile(sessionToken: token.jwt);
+      final loaded = await _service.loadProfileWithGate(
+        sessionToken: token.jwt,
+      );
+      final profile = loaded.profile;
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _idGate = loaded.idGate;
         _profileLoading = false;
       });
       await _maybePromptSuspension();
@@ -371,6 +378,20 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
               child: Center(child: CircularProgressIndicator()),
             )
           else ...[
+            if (_idGate?.showBanner == true) ...[
+              KitchenIdGateBanner(
+                gate: _idGate!,
+                onUploadId: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const KitchenOnboardingScreen(),
+                    ),
+                  );
+                  await _refreshProfile();
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
             if (approved) ...[
               if (_profile?.isSuspended == true) ...[
                 _KitchenSuspensionCard(

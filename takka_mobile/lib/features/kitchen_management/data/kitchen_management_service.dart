@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_config.dart';
+import 'kitchen_id_gate.dart';
 
 class KitchenManagementService {
   const KitchenManagementService();
@@ -18,6 +19,16 @@ class KitchenManagementService {
   Future<KitchenProfileData?> loadProfile({
     required String sessionToken,
   }) async {
+    final result = await loadProfileWithGate(sessionToken: sessionToken);
+    return result.profile;
+  }
+
+  /// Same request as [loadProfile], also returning the national-ID gate
+  /// (`idGate`: warn / blocked after N completed orders without an ID).
+  Future<({KitchenProfileData? profile, KitchenIdGate? idGate})>
+      loadProfileWithGate({
+    required String sessionToken,
+  }) async {
     final response = await http.get(
       _buildUri('/api/kitchen/profile'),
       headers: {
@@ -30,11 +41,20 @@ class KitchenManagementService {
     }
 
     final json = jsonDecode(response.body) as Map<String, dynamic>;
+    final gateJson = json['idGate'];
+    final idGate = gateJson is Map<String, dynamic>
+        ? KitchenIdGate.fromJson(gateJson)
+        : null;
     if (json['kitchen'] == null) {
-      return null;
+      return (profile: null, idGate: idGate);
     }
 
-    return KitchenProfileData.fromJson(json['kitchen'] as Map<String, dynamic>);
+    return (
+      profile: KitchenProfileData.fromJson(
+        json['kitchen'] as Map<String, dynamic>,
+      ),
+      idGate: idGate,
+    );
   }
 
   Future<void> saveProfile({
