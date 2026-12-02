@@ -344,7 +344,14 @@ Decided 1 Dec 2026:
 - Food-order liability (working rule): prep or packing problems are the kitchen's; problems after the courier collects are the courier's. The kitchen should photograph the sealed order before handover. For parcel jobs, the courier is responsible for care after pickup, up to an admin compensation cap, and must not open a packed shipment.
 - Full spec: [`docs/wasselli-7aga-spec.md`](docs/wasselli-7aga-spec.md).
 
-Still open (not blocking the 29 Dec launch): Takka's commission rate on errands and how it is collected; who pays compensation when fault is unclear; starting admin numbers (max parcel value, weight/size, wait time, cancel and return fees).
+Decided 2 Dec 2026:
+
+- **Courier mobile OTP is required for «سِكّة».** A courier must verify their mobile number with an OTP before they can work. This is an extra step after sign-in, not a replacement for it.
+- **Current app reality:** Clerk authentication uses **email-code OTP only**. The phone number is entered on the profile and order screens but is **not SMS-verified** (SMS costs money; see §3 Auth). A typed number is not a verified number. Clerk is currently in **development** mode.
+- **Customer phone OTP for «سِكّة» requesters is still an open question**, and is **recommended** (the courier calls and hands over a parcel). It is not decided, and it is not required for the 29 Dec food launch.
+- Cheapest-path research (prices checked 2 Dec 2026, sources and a comparison table in the spec): for the first 3–5 couriers, **start with Firebase Phone Auth** (Egypt is supported; first 10 SMS/day are free, then **$0.12** per SMS to Egypt; Blaze/billing account required since Sep 2024; fits the planned FCM project; keep Clerk for login). If volume grows, a local Egyptian SMS gateway is usually cheaper per SMS after Sender ID registration. After WhatsApp Cloud API is set up, authentication templates are the cheapest per delivered message (**$0.0036** in Egypt at the first volume tier, unless Meta applies the **authentication-international** rate of **$0.0650**). Do not buy Clerk Pro ($25/mo) or Twilio (~$0.40/SMS to Egypt plus a $0.05 Verify fee) just for this OTP. Re-check prices and get a written quote before any spend. A usage estimate and owner approval are required before any implementation.
+
+Still open (not blocking the 29 Dec launch): Takka's commission rate on errands and how it is collected; who pays compensation when fault is unclear; starting admin numbers (max parcel value, weight/size, wait time, cancel and return fees); **whether «سِكّة» customers must also verify their phone by OTP** (recommended, not decided).
 
 ---
 
