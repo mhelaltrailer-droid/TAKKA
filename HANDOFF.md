@@ -25,7 +25,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 |---|---|
 | `admin/` | Next.js 16 app: public/customer web surface, kitchen dashboard, admin dashboard, and all APIs (Prisma + Clerk). Render `rootDir` is this folder. |
 | `takka_mobile/` | Flutter app for customers and kitchens (`clerk_flutter` / `clerk_auth`). Android applicationId / namespace: `com.takka.app`. Local fork: `takka_mobile/packages/clerk_auth` (Clerk FAPI null `passkey.name`). |
-| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «وصّلّي حاجة», post-launch) |
+| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «وصّلّي حاجة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch) |
 | `marketing/` | Marketing assets and copy |
 | `admin/.env.example` | Env var **names** and comments. Never commit real values. |
 | `.github/workflows/release-apk.yml` | APK release workflow |
@@ -412,6 +412,7 @@ These are **proposals**, not decisions. They do not override §7, §8, or §9. A
 **Phase 5: Growth**
 
 - **Delivery / courier inside Takka, including «وصّلّي حاجة»** — design is decided in §7 and §7.10 (`docs/wasselli-7aga-spec.md`). Implementation has not started and should wait until **after the 29 Dec 2026 launch**. It still needs a usage-size estimate and owner approval before any build, in small PRs. Remaining product questions: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation.
+- **WhatsApp AI customer-support agent** — design only (2 Dec 2026). Post-launch. Recommended path: in-house Cloud API + an admin-editable knowledge base, not a paid inbox platform. Spec: `docs/whatsapp-ai-agent-spec.md`. Do not start any build without a usage estimate and owner approval; keep PRs small. Do not message on WhatsApp without a fresh explicit approval.
 - «قِدرة الحي» package, once the core flow is proven.
 - Online payment if volume grows.
 
@@ -544,6 +545,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Launch roadmap and budget (target 29 Dec 2026): §7.8
 - Checkout quote N+1 (pending approval): §7.9
 - Courier role and «وصّلّي حاجة» (1 Dec 2026): §7.10 and `docs/wasselli-7aga-spec.md`
+- WhatsApp AI support agent (2 Dec 2026, post-launch plan): `docs/whatsapp-ai-agent-spec.md`
 - Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026, updated 1 Dec): §8.2
 - Clerk sessions: `docs/clerk-session.md`
 - Demo data: `docs/demo-data.md`
