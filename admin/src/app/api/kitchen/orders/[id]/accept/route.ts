@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { createNotification } from "@/lib/notifications";
 import { triggerOrderEvent } from "@/lib/pusher";
 
@@ -53,6 +54,14 @@ export async function POST(
 
     if (!order) {
       return NextResponse.json({ error: "الطلب غير موجود." }, { status: 404 });
+    }
+
+    const idGate = await getKitchenIdGate(kitchen.id);
+    if (idGate.state === "blocked") {
+      return NextResponse.json(
+        { error: idGate.message, code: "KITCHEN_ID_REQUIRED" },
+        { status: 403 },
+      );
     }
 
     if (order.status !== OrderStatus.PENDING_KITCHEN_APPROVAL) {
