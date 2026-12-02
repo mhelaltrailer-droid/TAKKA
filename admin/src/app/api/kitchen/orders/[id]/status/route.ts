@@ -2,6 +2,7 @@ import { NotificationType, OrderStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
+import { kitchenManualStatusBlocked } from "@/lib/courier-job-rules";
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
 import { getAllowedNextStatuses } from "@/lib/order-status";
@@ -43,6 +44,7 @@ export async function POST(
         status: true,
         deliveryType: true,
         customerId: true,
+        courierJob: { select: { status: true } },
       },
     });
 
@@ -64,6 +66,14 @@ export async function POST(
         { error: "الانتقال المطلوب غير مسموح لهذه الحالة." },
         { status: 400 },
       );
+    }
+
+    const courierBlock = kitchenManualStatusBlocked(
+      payload.nextStatus,
+      order.courierJob?.status,
+    );
+    if (courierBlock) {
+      return NextResponse.json({ error: courierBlock }, { status: 409 });
     }
 
     await db.order.update({

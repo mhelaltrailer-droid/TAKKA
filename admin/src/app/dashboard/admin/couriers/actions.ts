@@ -16,6 +16,11 @@ import {
   validateAccept,
   validateReject,
 } from "@/lib/courier-review";
+import {
+  adminCancelJob,
+  adminForceDelivered,
+  adminUnlockDeliveryCode,
+} from "@/lib/courier-jobs";
 import { db } from "@/lib/db";
 import { saveSekkaPolicy } from "@/lib/sekka-policy";
 
@@ -434,4 +439,40 @@ export async function reviewCourierDocument(formData: FormData) {
   );
   refresh(courierId);
   redirect(page);
+}
+
+/* «سِكّة» delivery jobs: dispute tools. Every action is logged. */
+const JOBS_PAGE = "/dashboard/admin/couriers/jobs";
+
+export async function unlockJobCode(formData: FormData) {
+  const admin = await requireRole(["admin"]);
+  const jobId = field(formData, "jobId");
+  await adminUnlockDeliveryCode(jobId);
+  await logAction(admin.appUserId, "courier_job", jobId, "COURIER_JOB_CODE_UNLOCKED");
+  revalidatePath(JOBS_PAGE);
+  redirect(JOBS_PAGE);
+}
+
+export async function forceJobDelivered(formData: FormData) {
+  const admin = await requireRole(["admin"]);
+  const jobId = field(formData, "jobId");
+  const note = field(formData, "note").slice(0, 500);
+  if (note.length < 5) back(JOBS_PAGE, "اكتب سبب قفل الطلب من غير كود.");
+  const result = await adminForceDelivered({ jobId, adminUserId: admin.appUserId, note });
+  if (!result.ok) back(JOBS_PAGE, result.error);
+  await logAction(admin.appUserId, "courier_job", jobId, "COURIER_JOB_FORCE_DELIVERED", note);
+  revalidatePath(JOBS_PAGE);
+  redirect(JOBS_PAGE);
+}
+
+export async function cancelJob(formData: FormData) {
+  const admin = await requireRole(["admin"]);
+  const jobId = field(formData, "jobId");
+  const note = field(formData, "note").slice(0, 500);
+  if (note.length < 5) back(JOBS_PAGE, "اكتب سبب إلغاء التوصيلة.");
+  const result = await adminCancelJob({ jobId, adminUserId: admin.appUserId, note });
+  if (!result.ok) back(JOBS_PAGE, result.error);
+  await logAction(admin.appUserId, "courier_job", jobId, "COURIER_JOB_CANCELLED", note);
+  revalidatePath(JOBS_PAGE);
+  redirect(JOBS_PAGE);
 }

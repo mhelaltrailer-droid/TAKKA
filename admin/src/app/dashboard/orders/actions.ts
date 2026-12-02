@@ -12,6 +12,7 @@ import {
 import { revalidatePath } from "next/cache";
 
 import { requireAuth } from "@/lib/auth";
+import { kitchenManualStatusBlocked } from "@/lib/courier-job-rules";
 import { db } from "@/lib/db";
 import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { normalizeRejectReason } from "@/lib/kitchen-response";
@@ -170,6 +171,15 @@ export async function updateOrderStatus(formData: FormData) {
 
   if (!allowedStatuses.includes(nextStatus)) {
     throw new Error("الانتقال المطلوب غير مسموح لهذه الحالة.");
+  }
+
+  const courierJob = await db.courierJob.findUnique({
+    where: { orderId: order.id },
+    select: { status: true },
+  });
+  const courierBlock = kitchenManualStatusBlocked(nextStatus, courierJob?.status);
+  if (courierBlock) {
+    throw new Error(courierBlock);
   }
 
   await db.order.update({

@@ -14,6 +14,9 @@ describe("SEKKA_POLICY_DEFAULTS", () => {
     assert.equal(SEKKA_POLICY_DEFAULTS.referralDefaultMaxUses, 10);
     assert.equal(SEKKA_POLICY_DEFAULTS.kitchenIdWarnAfterOrders, 20);
     assert.equal(SEKKA_POLICY_DEFAULTS.kitchenIdBlockAfterOrders, 25);
+    assert.equal(SEKKA_POLICY_DEFAULTS.deliveryCodeMaxAttempts, 5);
+    assert.equal(SEKKA_POLICY_DEFAULTS.deliveryCodeLockMinutes, 15);
+    assert.equal(SEKKA_POLICY_DEFAULTS.courierMaxActiveJobs, 1);
   });
 });
 
@@ -46,6 +49,13 @@ describe("parseSekkaPolicyInput", () => {
       parseSekkaPolicyInput({ ...valid, referralMaxSignupsPerHour: "" }).ok,
       false,
     );
+  });
+
+  it("bounds the delivery-code and active-job numbers", () => {
+    assert.equal(parseSekkaPolicyInput({ ...valid, deliveryCodeMaxAttempts: "0" }).ok, false);
+    assert.equal(parseSekkaPolicyInput({ ...valid, deliveryCodeLockMinutes: "2000" }).ok, false);
+    assert.equal(parseSekkaPolicyInput({ ...valid, courierMaxActiveJobs: "6" }).ok, false);
+    assert.equal(parseSekkaPolicyInput({ ...valid, courierMaxActiveJobs: "2" }).ok, true);
   });
 
   it("requires the block threshold to be above the warning threshold", () => {

@@ -16,6 +16,9 @@ export type SekkaPolicyValues = {
   kitchenIdEnforcementEnabled: boolean;
   kitchenIdWarnAfterOrders: number;
   kitchenIdBlockAfterOrders: number;
+  deliveryCodeMaxAttempts: number;
+  deliveryCodeLockMinutes: number;
+  courierMaxActiveJobs: number;
 };
 
 /** Seed only. sekkaEnabled and courierSignupEnabled start OFF. */
@@ -29,6 +32,9 @@ export const SEKKA_POLICY_DEFAULTS: SekkaPolicyValues = {
   kitchenIdEnforcementEnabled: true,
   kitchenIdWarnAfterOrders: 20,
   kitchenIdBlockAfterOrders: 25,
+  deliveryCodeMaxAttempts: 5,
+  deliveryCodeLockMinutes: 15,
+  courierMaxActiveJobs: 1,
 };
 
 const BOOLEAN_KEYS = [
@@ -49,6 +55,9 @@ const INT_KEYS: Array<{
   { key: "referralCodeUnlockJobs", label: "توصيلات تفعيل كود المندوب", min: 0, max: 10000 },
   { key: "kitchenIdWarnAfterOrders", label: "تحذير بطاقة المطبخ بعد (طلبات)", min: 1, max: 100000 },
   { key: "kitchenIdBlockAfterOrders", label: "منع قبول الطلبات بعد (طلبات)", min: 1, max: 100000 },
+  { key: "deliveryCodeMaxAttempts", label: "محاولات كود الاستلام الغلط", min: 1, max: 20 },
+  { key: "deliveryCodeLockMinutes", label: "مدة قفل كود الاستلام (دقايق)", min: 1, max: 1440 },
+  { key: "courierMaxActiveJobs", label: "طلبات المندوب في نفس الوقت", min: 1, max: 5 },
 ];
 
 function readBoolean(value: unknown): boolean | null {

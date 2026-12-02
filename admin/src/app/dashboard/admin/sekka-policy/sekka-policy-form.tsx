@@ -62,6 +62,21 @@ const NUMBERS: Array<{ name: NumKey; label: string; hint: string }> = [
     label: "منع قبول طلبات جديدة بعد (طلبات مكتملة)",
     hint: "الافتراضي 25. لازم يبقى أكبر من التحذير. الطلبات الشغّالة بتكمّل عادي.",
   },
+  {
+    name: "deliveryCodeMaxAttempts",
+    label: "محاولات كود الاستلام الغلط قبل القفل",
+    hint: "الافتراضي 5. بعدها الكود بيتقفل مؤقتًا والأدمن يقدر يفكّه أو يقفل الطلب يدوي.",
+  },
+  {
+    name: "deliveryCodeLockMinutes",
+    label: "مدة قفل كود الاستلام (دقايق)",
+    hint: "الافتراضي 15.",
+  },
+  {
+    name: "courierMaxActiveJobs",
+    label: "عدد الطلبات اللي المندوب يمسكها في نفس الوقت",
+    hint: "الافتراضي 1.",
+  },
 ];
 
 export function SekkaPolicyForm({ initial }: { initial: SekkaPolicyValues }) {

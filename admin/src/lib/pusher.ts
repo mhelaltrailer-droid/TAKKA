@@ -40,3 +40,17 @@ export async function triggerUserEvent(
 
   await pusherServer.trigger(`user-${userId}`, eventName, payload);
 }
+
+/** Public channel couriers listen on for "a new job is open". Payload carries no personal data. */
+export const SEKKA_JOBS_CHANNEL = "sekka-jobs";
+
+export async function triggerSekkaJobsEvent(
+  eventName: string,
+  payload: Record<string, unknown>,
+) {
+  if (!pusherServer) {
+    return;
+  }
+
+  await pusherServer.trigger(SEKKA_JOBS_CHANNEL, eventName, payload);
+}
