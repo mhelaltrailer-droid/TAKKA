@@ -1,10 +1,28 @@
 import { DeliveryType, NotificationType } from "@prisma/client";
 import { NextResponse } from "next/server";
 
+import {
+  ABUSE_COPY,
+  PENDING_ORDER_STATUSES,
+  buildOrderFingerprint,
+  firstBlocked,
+  orderCreateIpLimiter,
+  orderCreateUserLimiter,
+  pendingOrdersExceeded,
+  readIdempotencyKey,
+  recentOrderKey,
+  recentOrders,
+} from "@/lib/abuse-guards";
+import { rateLimitedJson } from "@/lib/abuse-http";
 import { requireAuth } from "@/lib/auth";
 import { buildCheckoutQuote } from "@/lib/checkout-quote";
 import { parseCheckoutPayload } from "@/lib/checkout-quote-model";
+import { clientIpFromRequest } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
+import {
+  EMAIL_UNVERIFIED_MESSAGE,
+  isBlockedEmailVerificationStatus,
+} from "@/lib/email-verified";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
 import { createNotification } from "@/lib/notifications";
 import {
@@ -21,8 +39,44 @@ function readOptionalText(raw: unknown, key: string) {
 export async function POST(request: Request) {
   try {
     const user = await requireAuth();
-    await sweepOverdueKitchenOrders();
+    if (isBlockedEmailVerificationStatus(user.emailVerificationStatus)) {
+      return NextResponse.json(
+        { error: EMAIL_UNVERIFIED_MESSAGE, code: "EMAIL_UNVERIFIED" },
+        { status: 403 },
+      );
+    }
+
     const raw = await request.json();
+    const idempotencyKey = readIdempotencyKey(request, raw);
+    if (idempotencyKey) {
+      const replay = recentOrders.get(recentOrderKey(user.appUserId, idempotencyKey));
+      if (replay) {
+        return NextResponse.json(replay, { status: 200 });
+      }
+    }
+
+    const limited = firstBlocked(
+      orderCreateUserLimiter.check(user.appUserId),
+      orderCreateIpLimiter.check(clientIpFromRequest(request)),
+    );
+    if (limited) {
+      return rateLimitedJson(limited);
+    }
+
+    const pendingCount = await db.order.count({
+      where: {
+        customerId: user.appUserId,
+        status: { in: [...PENDING_ORDER_STATUSES] },
+      },
+    });
+    if (pendingOrdersExceeded(pendingCount)) {
+      return NextResponse.json(
+        { error: ABUSE_COPY.pendingLimit, code: "PENDING_LIMIT" },
+        { status: 429 },
+      );
+    }
+
+    await sweepOverdueKitchenOrders();
     const parsed = parseCheckoutPayload(raw);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
@@ -81,6 +135,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const fingerprint = recentOrderKey(
+      user.appUserId,
+      buildOrderFingerprint({
+        customerId: user.appUserId,
+        kitchenId: quote.kitchenId,
+        deliveryType: quote.deliveryType,
+        customerAddressId: quote.customerAddressId,
+        items: quote.orderItems.map((item) => ({
+          menuItemId: item.menuItemId,
+          menuItemSizeId: item.menuItemSizeId,
+          quantity: item.quantity,
+        })),
+      }),
+    );
+    const duplicate = recentOrders.get(fingerprint);
+    if (duplicate) {
+      return NextResponse.json(duplicate, { status: 200 });
+    }
+
     const order = await db.order.create({
       data: {
         orderNumber: `TK-${Date.now()}`,
@@ -123,14 +196,33 @@ export async function POST(request: Request) {
       body: `تم استلام طلب جديد برقم ${order.orderNumber}.`,
     });
 
-    return NextResponse.json(
-      {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        status: order.status,
-      },
-      { status: 201 },
+    const created = {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+    };
+    if (idempotencyKey) {
+      recentOrders.set(recentOrderKey(user.appUserId, idempotencyKey), created);
+    }
+    recentOrders.set(
+      recentOrderKey(
+        user.appUserId,
+        buildOrderFingerprint({
+          customerId: user.appUserId,
+          kitchenId: quote.kitchenId,
+          deliveryType: quote.deliveryType,
+          customerAddressId: quote.customerAddressId,
+          items: quote.orderItems.map((item) => ({
+            menuItemId: item.menuItemId,
+            menuItemSizeId: item.menuItemSizeId,
+            quantity: item.quantity,
+          })),
+        }),
+      ),
+      created,
     );
+
+    return NextResponse.json(created, { status: 201 });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "حدث خطأ أثناء إنشاء الطلب.";

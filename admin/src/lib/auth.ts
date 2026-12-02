@@ -128,13 +128,19 @@ export async function getCurrentAppUser() {
         ? user.unsafeMetadata.egyptianPhone
         : null;
 
-  return syncAppUserFromClerkData({
+  const synced = await syncAppUserFromClerkData({
     clerkUserId: userId,
     fullName,
     email,
     phoneNumber: user.primaryPhoneNumber?.phoneNumber ?? metadataPhone,
     roleFromMetadata,
   });
+
+  return {
+    ...synced,
+    emailVerificationStatus:
+      user.primaryEmailAddress?.verification?.status ?? null,
+  };
 }
 
 export async function requireAuth() {

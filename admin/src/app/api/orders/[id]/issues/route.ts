@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { issueUserLimiter } from "@/lib/abuse-guards";
+import { rateLimitedJson } from "@/lib/abuse-http";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isOrderIssueType } from "@/lib/order-issues";
@@ -21,6 +23,11 @@ export async function POST(
 ) {
   try {
     const user = await requireAuth();
+    const limited = issueUserLimiter.check(user.appUserId);
+    if (!limited.allowed) {
+      return rateLimitedJson(limited);
+    }
+
     const { id } = await params;
     const payload = (await request.json()) as IssuePayload;
     const type = payload.type?.trim() ?? "";

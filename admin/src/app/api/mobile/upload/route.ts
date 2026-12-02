@@ -7,6 +7,7 @@ import {
   UploadValidationError,
   uploadImageFile,
 } from "@/lib/server-upload";
+import { uploadRateLimitResponse } from "@/lib/abuse-http";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,11 @@ export async function POST(request: Request) {
         { error: "يجب تسجيل الدخول أولًا." },
         { status: 401 },
       );
+    }
+
+    const limited = uploadRateLimitResponse(request, user.appUserId);
+    if (limited) {
+      return limited;
     }
 
     const formData = await request.formData();

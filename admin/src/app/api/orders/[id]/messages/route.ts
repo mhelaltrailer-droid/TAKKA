@@ -1,6 +1,8 @@
 import { MessageType, NotificationType } from "@prisma/client";
 import { NextResponse } from "next/server";
 
+import { ABUSE_COPY, ABUSE_LIMITS, chatUserLimiter } from "@/lib/abuse-guards";
+import { rateLimitedJson } from "@/lib/abuse-http";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createNotification } from "@/lib/notifications";
@@ -89,6 +91,11 @@ export async function POST(
 ) {
   try {
     const user = await requireAuth();
+    const limited = chatUserLimiter.check(user.appUserId);
+    if (!limited.allowed) {
+      return rateLimitedJson(limited);
+    }
+
     const { id } = await params;
     const payload = (await request.json()) as MessagePayload;
 
@@ -124,6 +131,13 @@ export async function POST(
 
     const text = payload.text?.trim() ?? "";
     const imageUrl = payload.imageUrl?.trim() ?? "";
+
+    if (text.length > ABUSE_LIMITS.chatMaxChars) {
+      return NextResponse.json(
+        { error: ABUSE_COPY.messageTooLong },
+        { status: 400 },
+      );
+    }
 
     if (!text && !imageUrl) {
       return NextResponse.json(
