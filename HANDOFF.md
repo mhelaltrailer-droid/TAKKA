@@ -25,7 +25,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 |---|---|
 | `admin/` | Next.js 16 app: public/customer web surface, kitchen dashboard, admin dashboard, and all APIs (Prisma + Clerk). Render `rootDir` is this folder. |
 | `takka_mobile/` | Flutter app for customers and kitchens (`clerk_flutter` / `clerk_auth`). Android applicationId / namespace: `com.takka.app`. Local fork: `takka_mobile/packages/clerk_auth` (Clerk FAPI null `passkey.name`). |
-| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «سِكّة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch), `competitor-screens-analysis.md` (تحليل 21 لقطة من تطبيق «طبلية» وأفكار لتكّة، 2 ديسمبر 2026) |
+| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «سِكّة», post-launch), `sekka-implementation-plan.md` (خطة تنفيذ سِكّة والمناديب وشبكة الإحالة وترتيب الـ PRs، 2 ديسمبر 2026), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch), `competitor-screens-analysis.md` (تحليل 21 لقطة من تطبيق «طبلية» وأفكار لتكّة، 2 ديسمبر 2026) |
 | `marketing/` | Marketing assets and copy |
 | `admin/.env.example` | Env var **names** and comments. Never commit real values. |
 | `.github/workflows/release-apk.yml` | APK release workflow |
@@ -343,6 +343,7 @@ Decided 1 Dec 2026:
 - **Packaging and contents are the customer's responsibility.** The customer must accept a prohibited-items declaration before each job. The courier **may inspect the shipment before it is packed**, may refuse a suspicious or mismatched shipment without penalty (the customer pays a small cancel fee), and should photograph the parcel at pickup.
 - Food-order liability (working rule): prep or packing problems are the kitchen's; problems after the courier collects are the courier's. The kitchen should photograph the sealed order before handover. For parcel jobs, the courier is responsible for care after pickup, up to an admin compensation cap, and must not open a packed shipment.
 - Full spec: [`docs/wasselli-7aga-spec.md`](docs/wasselli-7aga-spec.md).
+- **Implementation plan (2 Dec 2026):** [`docs/sekka-implementation-plan.md`](docs/sekka-implementation-plan.md) — screen changes, courier screens, Takka delivery flow, errands, the courier **referral network** (mandatory code, admin-editable cap default 10, full tree, admin upline view), ID gating (courier before first order; kitchen after 25 completed orders, admin-editable), and a prioritized PR order with usage estimates. Plan only: nothing built. Courier build stays flag-gated; lifting the «no build before 29 Dec» rule for the additive referral/signup/ID work needs the owner's approval.
 
 Decided 2 Dec 2026:
 
