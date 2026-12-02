@@ -12,6 +12,7 @@ import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
 import '../../../core/validation/phone.dart';
 import '../../cart/data/order_service.dart';
+import '../../courier/presentation/customer_courier_card.dart';
 import '../../home/presentation/kitchen_details_screen.dart';
 import 'order_support_sheet.dart';
 import 'reorder_flow.dart';
@@ -205,6 +206,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     kitchenName: order.kitchenName,
                     phone: order.kitchenPhone!,
                   ),
+                ],
+                if (order.courierDelivery != null) ...[
+                  const SizedBox(height: 14),
+                  CustomerCourierCard(delivery: order.courierDelivery!),
                 ],
                 if (order.status == 'COMPLETED') ...[
                   const SizedBox(height: 14),

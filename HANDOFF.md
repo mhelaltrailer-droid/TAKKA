@@ -386,6 +386,15 @@ Decided 1 Dec 2026:
   - **#29 (needs a new APK):** Flutter courier entry in both account screens (hidden unless `courierSignupEnabled`), signup with mandatory referral code, document capture (selfie = live front camera only; ID = camera first, gallery fallback), status screen, referral code card with copy + share sheet (`share_plus`), kitchen ID banner from `idGate`, Android `CAMERA` permission. Verified with `flutter analyze` and `flutter test` only; **no APK build or on-device camera test yet**.
   - Merge order is free (the app just shows an error until #28 is deployed). Turn on `courierSignupEnabled` in `/dashboard/admin/sekka-policy` only after #28 is deployed and the new APK is installed. Share text has no app download link yet (none exists); add it when there is a Play/APK link.
 
+- **«سِكّة» delivery flow for Takka orders (owner decided + approved 2 Dec 2026 14:14; PRs #32 server/admin and #33 app, NOT merged):**
+  - Payment: customer pays the deposit as today (existing ≤40% / kitchen-minimum logic unchanged; may pay in full) → kitchen prepares → kitchen taps «الحساب كله وصل، اطلب مندوب» = confirms the **FULL** order amount reached it → only then a `CourierJob` (OPEN) is created → a ready courier accepts (server `courierReadiness()` gate + max active jobs) → «استلمت» (order OUT_FOR_DELIVERY) → courier enters the customer's **4-digit delivery code** → order DELIVERED_BY_KITCHEN_OR_DRIVER, then the existing customer confirm. **Courier collects only the delivery fee.**
+  - Privacy: customer sees courier name + phone + call button only while the courier holds the order (hidden after delivery/cancel); code hidden after delivery; courier never receives the code; courier sees customer phone/exact address only while holding the job. Open jobs show only areas + fee.
+  - Code safety: wrong tries counted in the DB row, lock after N tries for M minutes (admin-editable, defaults 5 / 15 min) + memory flood guard. Admin dispute tools at `/dashboard/admin/couriers/jobs`: unlock code, close as delivered without code (note), cancel job (note); all logged.
+  - Kitchen cannot press «خرج للتوصيل / تم التسليم» by hand while a courier job is active (API + web dashboard).
+  - New admin-editable settings in «إعدادات سِكّة»: wrong-code tries, lock minutes, jobs per courier. Schema additive: `CourierJobStatus`, `CourierJob` (one per order), 3 `SekkaPolicy` columns with defaults (safe for `prisma db push` in the Render build).
+  - Realtime: `order-<id>` `courier:updated`; public `sekka-jobs` channel `job:new`/`job:closed` (job id only). No polling.
+  - Not built yet: customer-side choice of «سِكّة» at checkout (today the kitchen decides per order), courier live location, courier earnings/commission, errands (مشاوير). The delivery fee is still the one the kitchen sets when accepting the order.
+
 Decided 2 Dec 2026:
 
 - **Courier mobile OTP is required for «سِكّة».** A courier must verify their mobile number with an OTP before they can work. This is an extra step after sign-in, not a replacement for it.

@@ -9,6 +9,7 @@ import '../data/courier_models.dart';
 import '../data/courier_service.dart';
 import '../data/courier_share.dart';
 import 'courier_documents_screen.dart';
+import 'courier_jobs_screen.dart';
 import 'courier_signup_screen.dart';
 
 /// «اشتغل مندوب مع سِكّة»: intro + signup, then the status of the review,
@@ -202,6 +203,23 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
               ),
               trailing: const Icon(Icons.chevron_left_rounded),
               onTap: () => _openDocuments(me),
+            ),
+          ),
+        );
+    }
+
+    if (me.status == CourierStatusKind.accepted) {
+      children
+        ..add(const SizedBox(height: 16))
+        ..add(
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => const CourierJobsScreen()),
+            ),
+            icon: const Icon(Icons.delivery_dining_rounded),
+            label: const Text('طلبات التوصيل'),
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
             ),
           ),
         );

@@ -13,6 +13,8 @@ import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
 import '../../auth/data/mobile_me_service.dart';
 import '../../cart/data/order_service.dart';
+import '../../courier/data/courier_delivery.dart';
+import '../../courier/presentation/courier_call_buttons.dart';
 import '../../kitchen_management/data/kitchen_management_service.dart';
 
 class KitchenOrdersScreen extends StatefulWidget {
@@ -33,6 +35,8 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
 
   KitchenFeatureAccess? _access;
   final List<KitchenOrderSummary> _orders = [];
+  final _courierService = const CourierDeliveryService();
+  bool _sekkaEnabled = false;
   String? _nextCursor;
   var _hasMore = false;
   var _initialLoading = true;
@@ -128,6 +132,7 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
         _orders
           ..clear()
           ..addAll(page.orders);
+        _sekkaEnabled = page.sekkaEnabled;
         _nextCursor = page.nextCursor;
         _hasMore = page.hasMore;
         _initialLoading = false;
@@ -393,6 +398,11 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
                       ),
                   ],
                   const SizedBox(height: 14),
+                  if (order.courierJob != null &&
+                      order.courierJob!.stage != CourierJobStage.cancelled) ...[
+                    _KitchenCourierBox(info: order.courierJob!),
+                    const SizedBox(height: 10),
+                  ],
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -521,7 +531,47 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
         ),
       );
     } else {
+      final courierStage = order.courierJob?.stage;
+      final courierActive = courierStage?.isActive == true;
+      if (_sekkaEnabled &&
+          order.status == 'PREPARING' &&
+          order.deliveryType == 'DELIVERY' &&
+          !courierActive &&
+          courierStage != CourierJobStage.delivered) {
+        actions.add(
+          FilledButton.icon(
+            onPressed: () => _requestCourier(order),
+            icon: const Icon(Icons.delivery_dining_rounded),
+            label: const Text('اطلب مندوب سِكّة'),
+          ),
+        );
+      }
+      if (courierStage == CourierJobStage.open) {
+        actions.add(
+          OutlinedButton(
+            onPressed: () async {
+              try {
+                final token = await authState.sessionToken();
+                await _courierService.cancelCourierRequest(
+                  sessionToken: token.jwt,
+                  orderId: order.id,
+                );
+                await _reloadAfterAction();
+              } catch (error) {
+                _showError(error);
+              }
+            },
+            child: const Text('إلغاء طلب المندوب'),
+          ),
+        );
+      }
       for (final nextStatus in _allowedNextStatuses(order)) {
+        // With a «سِكّة» courier the order leaves and closes from the courier side (code).
+        if (courierStage?.blocksKitchenDeliverySteps == true &&
+            (nextStatus == 'OUT_FOR_DELIVERY' ||
+                nextStatus == 'DELIVERED_BY_KITCHEN_OR_DRIVER')) {
+          continue;
+        }
         actions.add(
           OutlinedButton(
             onPressed: () async {
@@ -544,6 +594,43 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
     }
 
     return actions;
+  }
+
+  /// The kitchen confirms the FULL order amount arrived, then a courier is requested.
+  Future<void> _requestCourier(KitchenOrderSummary order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تأكيد قبل طلب المندوب'),
+        content: Text(
+          'اتأكد إن حساب الأوردر كله (${order.totalAmount.toStringAsFixed(0)} ج) وصلك بالكامل. '
+          'المندوب هيحصّل من العميل رسوم التوصيل بس.',
+          style: const TextStyle(height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('لسه'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('الحساب كله وصل، اطلب مندوب'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final authState = ClerkAuth.of(context, listen: false);
+      final token = await authState.sessionToken();
+      await _courierService.requestCourier(
+        sessionToken: token.jwt,
+        orderId: order.id,
+      );
+      await _reloadAfterAction();
+    } catch (error) {
+      _showError(error);
+    }
   }
 
   Future<String?> _askRejectReason(BuildContext context) async {
@@ -938,6 +1025,39 @@ class _KitchenChatSheetState extends State<_KitchenChatSheet> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _KitchenCourierBox extends StatelessWidget {
+  const _KitchenCourierBox({required this.info});
+
+  final KitchenCourierJobInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final showContact = info.stage == CourierJobStage.accepted ||
+        info.stage == CourierJobStage.pickedUp;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E0),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'سِكّة: ${info.stage.kitchenLabel}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          if (info.courierName != null) Text('المندوب: ${info.courierName}'),
+          if (showContact && info.courierPhone != null) ...[
+            const SizedBox(height: 8),
+            CallAndMapButtons(phone: info.courierPhone, callLabel: 'كلّم المندوب'),
+          ],
+        ],
       ),
     );
   }
