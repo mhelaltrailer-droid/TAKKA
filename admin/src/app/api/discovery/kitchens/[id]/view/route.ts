@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 
+import { discoveryViewIpLimiter } from "@/lib/abuse-guards";
+import { rateLimitedJson } from "@/lib/abuse-http";
 import { db } from "@/lib/db";
 import { formatDateKey } from "@/lib/kitchen-order-stats";
+import { clientIpFromRequest } from "@/lib/rate-limit";
 
 type ViewPayload = {
   sessionKey?: string;
@@ -17,6 +20,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const limited = discoveryViewIpLimiter.check(clientIpFromRequest(request));
+    if (!limited.allowed) {
+      return rateLimitedJson(limited);
+    }
+
     const { id } = await params;
     const payload = (await request.json().catch(() => ({}))) as ViewPayload;
     const sessionKey = payload.sessionKey?.trim() ?? "";
