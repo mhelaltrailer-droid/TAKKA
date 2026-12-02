@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getSekkaPolicy } from "@/lib/sekka-policy";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
 import {
   PREVIOUS_ORDER_STATUSES,
@@ -33,6 +34,17 @@ const kitchenOrderInclude = {
   items: {
     orderBy: {
       createdAt: "asc" as const,
+    },
+  },
+  // «سِكّة» courier state for the kitchen. Never includes the delivery code.
+  courierJob: {
+    select: {
+      status: true,
+      requestedAt: true,
+      acceptedAt: true,
+      pickedUpAt: true,
+      deliveredAt: true,
+      courier: { select: { fullName: true, phoneNumber: true } },
     },
   },
 };
@@ -93,7 +105,12 @@ export async function GET(request: NextRequest) {
         include: kitchenOrderInclude,
         orderBy: historyArgs.orderBy,
       });
-      return NextResponse.json(mergeActiveAndHistory(activeOrders, historyPage));
+      // Lets the app show «اطلب مندوب سِكّة» only while the service is on.
+      const { sekkaEnabled } = await getSekkaPolicy();
+      return NextResponse.json({
+        ...mergeActiveAndHistory(activeOrders, historyPage),
+        sekkaEnabled,
+      });
     }
 
     return NextResponse.json(historyPage);

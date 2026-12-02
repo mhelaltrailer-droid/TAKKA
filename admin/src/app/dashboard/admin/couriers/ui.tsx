@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const NAV = [
   { href: "/dashboard/admin/couriers", label: "المناديب" },
+  { href: "/dashboard/admin/couriers/jobs", label: "توصيلات سِكّة" },
   { href: "/dashboard/admin/couriers/codes", label: "أكواد الإحالة" },
   { href: "/dashboard/admin/couriers/tree", label: "شجرة الشبكة" },
   { href: "/dashboard/admin/sekka-policy", label: "إعدادات سِكّة والتحقق" },

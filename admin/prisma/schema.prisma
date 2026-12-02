@@ -451,6 +451,7 @@ model Order {
   review                Review?
   issues                OrderIssue[]
   notifications         Notification[]
+  courierJob            CourierJob?
 
   @@index([status, placedAt])
   @@index([kitchenId, cancelReason, cancelledAt])
@@ -796,6 +797,7 @@ model CourierProfile {
   referred              CourierProfile[]      @relation("CourierReferrer")
   referralCodeUsed      CourierReferralCode?  @relation("CourierCodeUsedBy", fields: [referralCodeUsedId], references: [id], onDelete: SetNull)
   ownedCodes            CourierReferralCode[] @relation("CourierCodeOwner")
+  jobs                  CourierJob[]
   documents             CourierDocument[]
 
   @@index([status, createdAt])
@@ -882,5 +884,55 @@ model SekkaPolicy {
   kitchenIdWarnAfterOrders    Int
   /// Completed orders after which the kitchen cannot accept new orders without an ID.
   kitchenIdBlockAfterOrders   Int
+  /// Wrong delivery-code tries before the code locks for a while (courier side).
+  deliveryCodeMaxAttempts     Int      @default(5)
+  /// Minutes the delivery code stays locked after too many wrong tries.
+  deliveryCodeLockMinutes     Int      @default(15)
+  /// Jobs one courier may hold at the same time (accepted or picked up).
+  courierMaxActiveJobs        Int      @default(1)
   updatedAt                   DateTime @updatedAt
+}
+
+enum CourierJobStatus {
+  /// Kitchen confirmed the full amount arrived and asked for a courier.
+  OPEN
+  ACCEPTED
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+/// A «سِكّة» courier delivering one Takka order. Created only after the kitchen
+/// confirms the FULL order amount reached it. The courier collects only the
+/// delivery fee from the customer, and closes the job with the customer's 4-digit code.
+model CourierJob {
+  id                     String           @id @default(cuid())
+  orderId                String           @unique
+  kitchenId              String
+  courierId              String?
+  status                 CourierJobStatus @default(OPEN)
+  /// Snapshot of Order.deliveryFee: the only money the courier collects.
+  deliveryFee            Decimal          @db.Decimal(10, 2)
+  /// Shown only to the customer; the courier types it at handover.
+  deliveryCode           String
+  wrongCodeAttempts      Int              @default(0)
+  codeLockedUntil        DateTime?
+  fullPaymentConfirmedAt DateTime
+  fullPaymentConfirmedBy String
+  requestedAt            DateTime         @default(now())
+  acceptedAt             DateTime?
+  pickedUpAt             DateTime?
+  deliveredAt            DateTime?
+  cancelledAt            DateTime?
+  cancelReason           String?
+  /// Set when an admin closed or cancelled the job by hand (dispute).
+  adminOverrideByUserId  String?
+  adminOverrideNote      String?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  order                  Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier                CourierProfile?  @relation(fields: [courierId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([courierId, status])
 }

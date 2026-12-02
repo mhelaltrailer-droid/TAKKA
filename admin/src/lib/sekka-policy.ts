@@ -25,6 +25,9 @@ function fromRow(row: SekkaPolicyValues): SekkaPolicyValues {
     kitchenIdEnforcementEnabled: row.kitchenIdEnforcementEnabled,
     kitchenIdWarnAfterOrders: row.kitchenIdWarnAfterOrders,
     kitchenIdBlockAfterOrders: row.kitchenIdBlockAfterOrders,
+    deliveryCodeMaxAttempts: row.deliveryCodeMaxAttempts,
+    deliveryCodeLockMinutes: row.deliveryCodeLockMinutes,
+    courierMaxActiveJobs: row.courierMaxActiveJobs,
   };
 }
 
