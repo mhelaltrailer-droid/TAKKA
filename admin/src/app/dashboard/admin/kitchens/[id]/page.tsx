@@ -5,6 +5,7 @@ import { StatusPill } from "@/components/status-pill";
 import { WatermarkedImage } from "@/components/watermarked-image";
 import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getSekkaPolicy } from "@/lib/sekka-policy";
 import { getImageDisplaySettings } from "@/lib/image-display-settings";
 import {
   formatCoords,
@@ -29,7 +30,7 @@ export default async function AdminKitchenReviewPage({
   await requireRole(["admin"]);
   const { id } = await params;
 
-  const [kitchen, imageSettings] = await Promise.all([
+  const [kitchen, imageSettings, policy] = await Promise.all([
     db.kitchen.findUnique({
       where: { id },
       include: {
@@ -53,6 +54,7 @@ export default async function AdminKitchenReviewPage({
       },
     }),
     getImageDisplaySettings(),
+    getSekkaPolicy(),
   ]);
 
   if (!kitchen) {
@@ -225,6 +227,12 @@ export default async function AdminKitchenReviewPage({
             <p>
               InstaPay:{" "}
               {payment?.accountNumberOrHandle || payment?.paymentLink || "غير مضاف"}
+            </p>
+            <p>
+              تعهد سلامة الغذاء:{" "}
+              {kitchen.foodSafetyPledgeAcceptedAt
+                ? `وافق ${kitchen.foodSafetyPledgeAcceptedAt.toLocaleString("ar-EG")} (نسخة ${kitchen.foodSafetyPledgeVersion ?? "؟"}، الحالية ${policy.foodSafetyPledgeVersion})`
+                : "لسه موافقش"}
             </p>
           </div>
           <p className="mt-4 text-sm leading-7 text-zinc-700">

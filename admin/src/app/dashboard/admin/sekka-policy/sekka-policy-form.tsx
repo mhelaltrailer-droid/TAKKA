@@ -2,7 +2,11 @@
 
 import { useState, useTransition } from "react";
 
-import type { SekkaPolicyValues } from "@/lib/sekka-policy-rules";
+import { DEFAULT_FOOD_SAFETY_PLEDGE_TEXT } from "@/lib/food-safety-pledge";
+import {
+  FOOD_SAFETY_PLEDGE_TEXT_MAX,
+  type SekkaPolicyValues,
+} from "@/lib/sekka-policy-rules";
 
 import { updateSekkaPolicy } from "../couriers/actions";
 
@@ -10,8 +14,9 @@ type BoolKey =
   | "sekkaEnabled"
   | "courierSignupEnabled"
   | "referralRequireCode"
-  | "kitchenIdEnforcementEnabled";
-type NumKey = Exclude<keyof SekkaPolicyValues, BoolKey>;
+  | "kitchenIdEnforcementEnabled"
+  | "foodSafetyPledgeRequired";
+type NumKey = Exclude<keyof SekkaPolicyValues, BoolKey | "foodSafetyPledgeText">;
 
 const SWITCHES: Array<{ name: BoolKey; label: string; hint: string }> = [
   {
@@ -33,6 +38,11 @@ const SWITCHES: Array<{ name: BoolKey; label: string; hint: string }> = [
     name: "kitchenIdEnforcementEnabled",
     label: "تفعيل قاعدة بطاقة المطبخ",
     hint: "المطبخ بيتحذّر ثم بيتمنع من قبول طلبات جديدة لحد ما يرفع البطاقة.",
+  },
+  {
+    name: "foodSafetyPledgeRequired",
+    label: "تعهد سلامة الغذاء إجباري على المطابخ",
+    hint: "مقفول افتراضيًا: التعهد بيظهر للمطبخ اختياري. لو فتحته، المطبخ اللي موافقش على النسخة الحالية مايقدرش يقبل طلبات جديدة.",
   },
 ];
 
@@ -76,6 +86,11 @@ const NUMBERS: Array<{ name: NumKey; label: string; hint: string }> = [
     name: "courierMaxActiveJobs",
     label: "عدد الطلبات اللي المندوب يمسكها في نفس الوقت",
     hint: "الافتراضي 1.",
+  },
+  {
+    name: "foodSafetyPledgeVersion",
+    label: "رقم نسخة تعهد سلامة الغذاء",
+    hint: "زوّده لما تغيّر النص وعايز كل المطابخ توافق من جديد.",
   },
 ];
 
@@ -137,6 +152,22 @@ export function SekkaPolicyForm({ initial }: { initial: SekkaPolicyValues }) {
           </span>
         </label>
       ))}
+      <label className="block">
+        <span className="text-sm font-semibold text-[#3b2418]">
+          نص تعهد سلامة الغذاء
+        </span>
+        <textarea
+          name="foodSafetyPledgeText"
+          rows={7}
+          maxLength={FOOD_SAFETY_PLEDGE_TEXT_MAX}
+          defaultValue={initial.foodSafetyPledgeText}
+          placeholder={DEFAULT_FOOD_SAFETY_PLEDGE_TEXT}
+          className="mt-2 w-full rounded-2xl border border-zinc-300 px-4 py-3 outline-none"
+        />
+        <span className="mt-1 block text-xs leading-6 text-zinc-500">
+          سيبه فاضي عشان يظهر النص الافتراضي (الظاهر باهت فوق). بيظهر للمطبخ في التطبيق.
+        </span>
+      </label>
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
       {saved ? <p className="text-sm text-green-700">اتحفظ.</p> : null}
       <button

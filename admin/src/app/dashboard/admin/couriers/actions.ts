@@ -389,11 +389,17 @@ export async function updateSekkaPolicy(formData: FormData) {
     referralRequireCode: formData.get("referralRequireCode") === "on",
     kitchenIdEnforcementEnabled:
       formData.get("kitchenIdEnforcementEnabled") === "on",
+    foodSafetyPledgeRequired: formData.get("foodSafetyPledgeRequired") === "on",
     referralDefaultMaxUses: get("referralDefaultMaxUses"),
     referralMaxSignupsPerHour: get("referralMaxSignupsPerHour"),
     referralCodeUnlockJobs: get("referralCodeUnlockJobs"),
     kitchenIdWarnAfterOrders: get("kitchenIdWarnAfterOrders"),
     kitchenIdBlockAfterOrders: get("kitchenIdBlockAfterOrders"),
+    deliveryCodeMaxAttempts: get("deliveryCodeMaxAttempts"),
+    deliveryCodeLockMinutes: get("deliveryCodeLockMinutes"),
+    courierMaxActiveJobs: get("courierMaxActiveJobs"),
+    foodSafetyPledgeVersion: get("foodSafetyPledgeVersion"),
+    foodSafetyPledgeText: get("foodSafetyPledgeText"),
   });
   if (!result.ok) return result;
   revalidatePath("/dashboard/admin/sekka-policy");

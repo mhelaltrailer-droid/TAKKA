@@ -19,6 +19,10 @@ export type SekkaPolicyValues = {
   deliveryCodeMaxAttempts: number;
   deliveryCodeLockMinutes: number;
   courierMaxActiveJobs: number;
+  foodSafetyPledgeRequired: boolean;
+  foodSafetyPledgeVersion: number;
+  /** Empty = built-in default wording (see food-safety-pledge.ts). */
+  foodSafetyPledgeText: string;
 };
 
 /** Seed only. sekkaEnabled and courierSignupEnabled start OFF. */
@@ -35,13 +39,19 @@ export const SEKKA_POLICY_DEFAULTS: SekkaPolicyValues = {
   deliveryCodeMaxAttempts: 5,
   deliveryCodeLockMinutes: 15,
   courierMaxActiveJobs: 1,
+  foodSafetyPledgeRequired: false,
+  foodSafetyPledgeVersion: 1,
+  foodSafetyPledgeText: "",
 };
+
+export const FOOD_SAFETY_PLEDGE_TEXT_MAX = 2000;
 
 const BOOLEAN_KEYS = [
   "sekkaEnabled",
   "courierSignupEnabled",
   "referralRequireCode",
   "kitchenIdEnforcementEnabled",
+  "foodSafetyPledgeRequired",
 ] as const;
 
 const INT_KEYS: Array<{
@@ -58,6 +68,7 @@ const INT_KEYS: Array<{
   { key: "deliveryCodeMaxAttempts", label: "محاولات كود الاستلام الغلط", min: 1, max: 20 },
   { key: "deliveryCodeLockMinutes", label: "مدة قفل كود الاستلام (دقايق)", min: 1, max: 1440 },
   { key: "courierMaxActiveJobs", label: "طلبات المندوب في نفس الوقت", min: 1, max: 5 },
+  { key: "foodSafetyPledgeVersion", label: "رقم نسخة تعهد سلامة الغذاء", min: 1, max: 1000 },
 ];
 
 function readBoolean(value: unknown): boolean | null {
@@ -72,7 +83,10 @@ function readBoolean(value: unknown): boolean | null {
 export function parseSekkaPolicyInput(
   raw: Record<string, unknown>,
 ): { ok: true; value: SekkaPolicyValues } | { ok: false; error: string } {
-  const value = { ...SEKKA_POLICY_DEFAULTS } as Record<string, number | boolean>;
+  const value = { ...SEKKA_POLICY_DEFAULTS } as Record<
+    string,
+    number | boolean | string
+  >;
 
   for (const key of BOOLEAN_KEYS) {
     const parsed = readBoolean(raw[key]);
@@ -93,6 +107,15 @@ export function parseSekkaPolicyInput(
     }
     value[key] = n;
   }
+
+  const pledgeText = String(raw.foodSafetyPledgeText ?? "").trim();
+  if (pledgeText.length > FOOD_SAFETY_PLEDGE_TEXT_MAX) {
+    return {
+      ok: false,
+      error: `نص التعهد أطول من ${FOOD_SAFETY_PLEDGE_TEXT_MAX} حرف.`,
+    };
+  }
+  value.foodSafetyPledgeText = pledgeText;
 
   const result = value as unknown as SekkaPolicyValues;
   if (result.kitchenIdBlockAfterOrders <= result.kitchenIdWarnAfterOrders) {

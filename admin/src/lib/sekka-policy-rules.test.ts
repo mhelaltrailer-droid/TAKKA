@@ -67,3 +67,39 @@ describe("parseSekkaPolicyInput", () => {
     assert.equal(result.ok, false);
   });
 });
+
+describe("food-safety pledge policy", () => {
+  const valid = { ...SEKKA_POLICY_DEFAULTS };
+
+  it("is optional by default", () => {
+    assert.equal(SEKKA_POLICY_DEFAULTS.foodSafetyPledgeRequired, false);
+    assert.equal(SEKKA_POLICY_DEFAULTS.foodSafetyPledgeVersion, 1);
+    assert.equal(SEKKA_POLICY_DEFAULTS.foodSafetyPledgeText, "");
+  });
+
+  it("parses the switch, the version and a trimmed text", () => {
+    const result = parseSekkaPolicyInput({
+      ...valid,
+      foodSafetyPledgeRequired: "on",
+      foodSafetyPledgeVersion: "3",
+      foodSafetyPledgeText: "  نص  ",
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.value.foodSafetyPledgeRequired, true);
+      assert.equal(result.value.foodSafetyPledgeVersion, 3);
+      assert.equal(result.value.foodSafetyPledgeText, "نص");
+    }
+  });
+
+  it("rejects a bad version and an over-long text", () => {
+    assert.equal(
+      parseSekkaPolicyInput({ ...valid, foodSafetyPledgeVersion: "0" }).ok,
+      false,
+    );
+    assert.equal(
+      parseSekkaPolicyInput({ ...valid, foodSafetyPledgeText: "x".repeat(2001) }).ok,
+      false,
+    );
+  });
+});

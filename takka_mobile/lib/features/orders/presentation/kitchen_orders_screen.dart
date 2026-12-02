@@ -16,6 +16,7 @@ import '../../cart/data/order_service.dart';
 import '../../courier/data/courier_delivery.dart';
 import '../../courier/presentation/courier_call_buttons.dart';
 import '../../kitchen_management/data/kitchen_management_service.dart';
+import 'kitchen_report_sheet.dart';
 
 class KitchenOrdersScreen extends StatefulWidget {
   const KitchenOrdersScreen({super.key});
@@ -592,6 +593,18 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
         );
       }
     }
+
+    actions.add(
+      TextButton.icon(
+        onPressed: () => openKitchenReportSheet(
+          context,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+        ),
+        icon: const Icon(Icons.flag_outlined),
+        label: const Text('بلّغ تكّة'),
+      ),
+    );
 
     return actions;
   }

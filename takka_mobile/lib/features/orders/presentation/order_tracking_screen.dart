@@ -14,6 +14,7 @@ import '../../../core/validation/phone.dart';
 import '../../cart/data/order_service.dart';
 import '../../courier/presentation/customer_courier_card.dart';
 import '../../home/presentation/kitchen_details_screen.dart';
+import 'deposit_payment_card.dart';
 import 'order_support_sheet.dart';
 import 'reorder_flow.dart';
 
@@ -218,6 +219,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 if (order.status == 'ACCEPTED_AWAITING_DEPOSIT' ||
                     order.status == 'DEPOSIT_PROOF_SUBMITTED') ...[
                   const SizedBox(height: 14),
+                  DepositPaymentCard(
+                    depositAmount: order.depositAmount,
+                    payment: order.depositPayment,
+                    kitchenName: order.kitchenName,
+                  ),
+                  const SizedBox(height: 14),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -250,8 +257,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
-                            decoration: const InputDecoration(
-                              hintText: 'المبلغ المحول (اختياري)',
+                            decoration: InputDecoration(
+                              hintText: order.depositAmount > 0
+                                  ? 'المبلغ المحول (المطلوب ${formatDepositAmount(order.depositAmount)} ج.م)'
+                                  : 'المبلغ المحول (اختياري)',
                             ),
                           ),
                           const SizedBox(height: 12),

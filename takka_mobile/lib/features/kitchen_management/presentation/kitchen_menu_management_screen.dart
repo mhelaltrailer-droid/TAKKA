@@ -188,7 +188,12 @@ class _KitchenMenuManagementScreenState
                       TextField(
                         controller: _descriptionController,
                         maxLines: 3,
-                        decoration: const InputDecoration(labelText: 'الوصف'),
+                        decoration: const InputDecoration(
+                          labelText: 'الوصف',
+                          helperText:
+                              'لو في مكونات ممكن تسبب حساسية (مكسرات، لبن، جلوتين، بيض، سمسم...) اكتبها هنا عشان العميل يعرف قبل ما يطلب.',
+                          helperMaxLines: 3,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       TextField(

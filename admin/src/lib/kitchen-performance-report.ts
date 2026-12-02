@@ -1,3 +1,4 @@
+import { KITCHEN_REPORT_TYPES } from "@/lib/order-issues";
 import { db } from "@/lib/db";
 import {
   summarizeKitchenOrders,
@@ -68,7 +69,10 @@ export async function loadKitchenPerformance(range: StatsDateRange) {
     }),
     db.orderIssue.groupBy({
       by: ["kitchenId"],
-      where: { createdAt: { gte: range.from, lte: range.to } },
+      where: {
+        createdAt: { gte: range.from, lte: range.to },
+        type: { notIn: KITCHEN_REPORT_TYPES },
+      },
       _count: { _all: true },
     }),
   ]);
@@ -162,6 +166,7 @@ export async function loadKitchenAudit(kitchenId: string, range: StatsDateRange)
       where: {
         kitchenId,
         createdAt: { gte: range.from, lte: range.to },
+        type: { notIn: KITCHEN_REPORT_TYPES },
       },
     }),
     db.kitchenSuspensionRecord.findMany({

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../core/config/app_config.dart';
+import 'food_safety_pledge.dart';
 import 'kitchen_id_gate.dart';
 
 class KitchenManagementService {
@@ -25,7 +26,12 @@ class KitchenManagementService {
 
   /// Same request as [loadProfile], also returning the national-ID gate
   /// (`idGate`: warn / blocked after N completed orders without an ID).
-  Future<({KitchenProfileData? profile, KitchenIdGate? idGate})>
+  Future<
+      ({
+        KitchenProfileData? profile,
+        KitchenIdGate? idGate,
+        FoodSafetyPledge? pledge,
+      })>
       loadProfileWithGate({
     required String sessionToken,
   }) async {
@@ -45,8 +51,9 @@ class KitchenManagementService {
     final idGate = gateJson is Map<String, dynamic>
         ? KitchenIdGate.fromJson(gateJson)
         : null;
+    final pledge = FoodSafetyPledge.fromJson(json['foodSafetyPledge']);
     if (json['kitchen'] == null) {
-      return (profile: null, idGate: idGate);
+      return (profile: null, idGate: idGate, pledge: pledge);
     }
 
     return (
@@ -54,7 +61,32 @@ class KitchenManagementService {
         json['kitchen'] as Map<String, dynamic>,
       ),
       idGate: idGate,
+      pledge: pledge,
     );
+  }
+
+  Future<void> acceptFoodSafetyPledge({
+    required String sessionToken,
+    required int version,
+  }) async {
+    final response = await http.post(
+      _buildUri('/api/kitchen/pledge'),
+      headers: {
+        'Authorization': 'Bearer $sessionToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'version': version}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String message = 'تعذر حفظ الموافقة.';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map && body['error'] is String) {
+          message = body['error'] as String;
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
   }
 
   Future<void> saveProfile({

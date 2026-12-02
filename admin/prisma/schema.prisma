@@ -108,6 +108,11 @@ enum OrderIssueType {
   LATE
   DEPOSIT
   OTHER
+  /// Reports raised by the kitchen («بلّغ تكّة»). Not counted against the kitchen's performance.
+  KITCHEN_SAFETY
+  KITCHEN_DELAY
+  KITCHEN_SUSPECT_ORDER
+  KITCHEN_OTHER
 }
 
 enum OrderIssueStatus {
@@ -209,6 +214,9 @@ model CustomerAddress {
 model Kitchen {
   id                       String                    @id @default(cuid())
   ownerUserId              String                    @unique
+  /// Lite food-safety pledge: when the kitchen accepted it and which version of the text.
+  foodSafetyPledgeAcceptedAt DateTime?
+  foodSafetyPledgeVersion Int?
   kitchenName              String
   slug                     String                    @unique
   description              String?
@@ -890,6 +898,12 @@ model SekkaPolicy {
   deliveryCodeLockMinutes     Int      @default(15)
   /// Jobs one courier may hold at the same time (accepted or picked up).
   courierMaxActiveJobs        Int      @default(1)
+  /// Kitchens must accept the food-safety pledge before accepting new orders. Off by default.
+  foodSafetyPledgeRequired    Boolean  @default(false)
+  /// Raising this asks every kitchen to accept the pledge again.
+  foodSafetyPledgeVersion     Int      @default(1)
+  /// Pledge text shown in the app. Empty = built-in default wording.
+  foodSafetyPledgeText        String   @default("")
   updatedAt                   DateTime @updatedAt
 }
 

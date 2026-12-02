@@ -28,6 +28,9 @@ function fromRow(row: SekkaPolicyValues): SekkaPolicyValues {
     deliveryCodeMaxAttempts: row.deliveryCodeMaxAttempts,
     deliveryCodeLockMinutes: row.deliveryCodeLockMinutes,
     courierMaxActiveJobs: row.courierMaxActiveJobs,
+    foodSafetyPledgeRequired: row.foodSafetyPledgeRequired,
+    foodSafetyPledgeVersion: row.foodSafetyPledgeVersion,
+    foodSafetyPledgeText: row.foodSafetyPledgeText,
   };
 }
 
