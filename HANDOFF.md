@@ -188,6 +188,9 @@ What the merged R2 work does:
 
 ### Private verification documents (2026-12-02)
 
+**PR #22** — https://github.com/mhelaltrailer-droid/TAKKA/pull/22 (`feat/private-verification-images`). Not merged.
+
+
 **Problem:** kitchen national-ID (and any future selfie / ID) uploads used the same public R2 bucket and public URL as dish photos and logos. Anyone with the link could open the image.
 
 **Decision:** `kitchenDocument` uploads go to a **separate private R2 bucket** (`R2_PRIVATE_BUCKET`). Dish photos, logos, covers, banners, chat, and deposit proofs stay on the public bucket, unchanged.
@@ -594,6 +597,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - FCM: `docs/fcm-setup.md`
 - Release APK / keystore / Play: `docs/release-apk.md`
 - Env names: `admin/.env.example`
+- Private verification documents (PR #22, not merged): §6 “Private verification documents”
 - R2 switch PR (merged, `6c7dd1c`): https://github.com/mhelaltrailer-droid/TAKKA/pull/7
 - Initial HANDOFF PR (merged, `07fb862`): https://github.com/mhelaltrailer-droid/TAKKA/pull/8
 - Latest distributed APK (`1.0.1+4` universal) Drive file: https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
