@@ -107,7 +107,7 @@ export function JoinKitchenForm({ districts, source }: Props) {
         <p className="flex justify-center">
           <img
             src="/takka-logo.png"
-            alt="تكة"
+            alt="تكّة"
             className="h-20 w-20 rounded-full object-cover shadow-sm"
           />
         </p>
@@ -118,7 +118,7 @@ export function JoinKitchenForm({ districts, source }: Props) {
           تم تسجيل بياناتك بنجاح
         </h1>
         <p className="text-base leading-8 text-[#5C3016]/80">
-          فريق تكة هيتواصل معاكي على واتساب خلال 24 ساعة
+          فريق تكّة هيتواصل معاكي على واتساب خلال 24 ساعة
           <br />
           غالبًا بين <strong className="text-[#5C3016]">4 و 10 مساءً</strong>
         </p>
@@ -139,12 +139,12 @@ export function JoinKitchenForm({ districts, source }: Props) {
         <p className="flex justify-center">
           <img
             src="/takka-logo.png"
-            alt="تكة"
+            alt="تكّة"
             className="h-24 w-24 rounded-full object-cover shadow-sm"
           />
         </p>
         <p className="text-sm font-bold text-[#5C3016]">
-          <span className="text-[#E8742A]">الأكل البيتي</span> كله على تكة
+          <span className="text-[#E8742A]">الأكل البيتي</span> كله على تكّة
         </p>
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#5C3016] md:text-3xl">
           أكلك حلو؟ مكانك معانا
@@ -256,9 +256,9 @@ export function JoinKitchenForm({ districts, source }: Props) {
       </button>
 
       <p className="text-center text-xs leading-6 text-[#5C3016]/75">
-        بالتسجيل، بتوافقي إن فريق تكة يتواصل معاكي على واتساب أو التليفون بخصوص
+        بالتسجيل، بتوافقي إن فريق تكّة يتواصل معاكي على واتساب أو التليفون بخصوص
         الانضمام. بياناتك للانضمام بس، ومش هتتباع ولا هتستخدم في إعلانات بره
-        تكة.
+        تكّة.
       </p>
     </form>
   );

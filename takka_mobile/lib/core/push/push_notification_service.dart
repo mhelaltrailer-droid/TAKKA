@@ -243,7 +243,7 @@ class PushNotificationService with WidgetsBindingObserver {
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               takkaPushChannelId,
-              'تنبيهات تكة',
+              'تنبيهات تكّة',
               description: 'طلبات جديدة ورسائل وتحديثات المطبخ',
               importance: Importance.high,
               playSound: true,
@@ -296,7 +296,7 @@ class PushNotificationService with WidgetsBindingObserver {
     final title =
         message.notification?.title ??
         data['title']?.toString() ??
-        'إشعار جديد من تكة';
+        'إشعار جديد من تكّة';
     final body =
         message.notification?.body ??
         data['body']?.toString() ??
@@ -309,7 +309,7 @@ class PushNotificationService with WidgetsBindingObserver {
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             takkaPushChannelId,
-            'تنبيهات تكة',
+            'تنبيهات تكّة',
             channelDescription: 'طلبات جديدة ورسائل وتحديثات المطبخ',
             importance: Importance.high,
             priority: Priority.high,

@@ -17,10 +17,10 @@ import {
 
 describe("join-kitchen public copy", () => {
   it("uses the share title and description without a city name", () => {
-    assert.equal(JOIN_KITCHEN_TITLE, "أكلك حلو؟ مكانك معانا | تكة");
+    assert.equal(JOIN_KITCHEN_TITLE, "أكلك حلو؟ مكانك معانا | تكّة");
     assert.equal(
       JOIN_KITCHEN_DESCRIPTION,
-      "الأكل البيتي كله على تكة. سجّلي مطبخك من البيت، وفريق تكة هيتواصل معاكي على واتساب.",
+      "الأكل البيتي كله على تكّة. سجّلي مطبخك من البيت، وفريق تكّة هيتواصل معاكي على واتساب.",
     );
     assert.equal(JOIN_KITCHEN_DESCRIPTION.includes("العبور"), false);
     assert.equal(JOIN_KITCHEN_TITLE.includes("العبور"), false);

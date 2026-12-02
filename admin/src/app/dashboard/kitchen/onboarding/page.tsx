@@ -28,7 +28,7 @@ export default async function KitchenOnboardingPage() {
       <div className="mx-auto flex max-w-5xl flex-col gap-8">
         <header className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
           <p className="text-sm font-medium text-[var(--brand-secondary)]">
-            شركاء تكة
+            شركاء تكّة
           </p>
           <h1 className="mt-2 text-3xl font-bold">إعداد حساب المطبخ</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-zinc-600">

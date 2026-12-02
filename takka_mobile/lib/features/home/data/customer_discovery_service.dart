@@ -91,7 +91,7 @@ class CustomerDiscoveryService {
     MobileAppUser user = const MobileAppUser(
       userId: '',
       appUserId: '',
-      fullName: 'مستخدم تكة',
+      fullName: 'مستخدم تكّة',
       role: 'customer',
       email: null,
       phoneNumber: null,
@@ -375,7 +375,7 @@ class MobileAppUser {
     return MobileAppUser(
       userId: json['userId']?.toString() ?? '',
       appUserId: json['appUserId']?.toString() ?? '',
-      fullName: json['fullName']?.toString() ?? 'مستخدم تكة',
+      fullName: json['fullName']?.toString() ?? 'مستخدم تكّة',
       role: json['role']?.toString() ?? 'customer',
       email: json['email']?.toString(),
       phoneNumber: json['phoneNumber']?.toString(),

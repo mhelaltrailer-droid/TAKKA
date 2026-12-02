@@ -112,7 +112,7 @@ class _OrderSupportSheetState extends State<_OrderSupportSheet> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'اختار نوع المشكلة. هنتسجلها عند تكة ونفتح واتساب برسالة فيها رقم الطلب واسم المطبخ.',
+            'اختار نوع المشكلة. هنتسجلها عند تكّة ونفتح واتساب برسالة فيها رقم الطلب واسم المطبخ.',
           ),
           const SizedBox(height: 12),
           RadioGroup<String>(

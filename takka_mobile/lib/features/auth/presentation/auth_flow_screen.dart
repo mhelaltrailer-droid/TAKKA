@@ -78,7 +78,7 @@ class AuthFlowScreen extends StatelessWidget {
                           const SizedBox(width: 14),
                           Expanded(
                             child: Text(
-                              'تكة',
+                              'تكّة',
                               style: theme.textTheme.displaySmall?.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
@@ -89,7 +89,7 @@ class AuthFlowScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        'كله على تكة',
+                        'كله على تكّة',
                         style: theme.textTheme.titleLarge?.copyWith(
                           color: const Color(0xFFFFD7B0),
                           fontWeight: FontWeight.w700,
@@ -114,7 +114,7 @@ class AuthFlowScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'اختر كيف ستستخدم تكة',
+                          'اختر كيف ستستخدم تكّة',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),

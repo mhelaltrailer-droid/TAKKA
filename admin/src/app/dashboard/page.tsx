@@ -137,7 +137,7 @@ export default async function DashboardPage() {
         <header className="flex flex-col gap-6 border border-[#ead9c8] bg-white p-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-2">
             <p className="font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--brand-secondary)]">
-              تكة
+              تكّة
             </p>
             <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold md:text-4xl">
               {roleTitle}
@@ -216,7 +216,7 @@ export default async function DashboardPage() {
                         reason={
                           kitchen.suspensionReason ||
                           (kitchen.suspensionLevel === "LEVEL_2"
-                            ? "تم إيقاف المطبخ. فريق تكة هيراجع الحالة."
+                            ? "تم إيقاف المطبخ. فريق تكّة هيراجع الحالة."
                             : "تم إيقاف استقبال الطلبات. اضغط «فهمت» لإعادة الاستقبال.")
                         }
                       />

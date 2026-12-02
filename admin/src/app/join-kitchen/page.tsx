@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     title: JOIN_KITCHEN_TITLE,
     description: JOIN_KITCHEN_DESCRIPTION,
     url: JOIN_KITCHEN_URL,
-    siteName: "تكة",
+    siteName: "تكّة",
     locale: "ar_EG",
     type: "website",
     images: [
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
         url: JOIN_KITCHEN_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "الأكل البيتي كله على تكة",
+        alt: "الأكل البيتي كله على تكّة",
       },
     ],
   },

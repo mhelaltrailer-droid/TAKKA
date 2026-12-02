@@ -76,7 +76,7 @@ class WatermarkedNetworkImage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text(
-                          'تكة',
+                          'تكّة',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 10,

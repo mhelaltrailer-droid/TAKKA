@@ -145,7 +145,7 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
         ? profile.suspensionReason!
         : canAcknowledge
         ? 'تم إيقاف استقبال الطلبات. العملاء يشوفون المطبخ مشغول. اضغط «فهمت» لإعادة الاستقبال.'
-        : 'تم إيقاف المطبخ. فريق تكة هيراجع الحالة، وقراءة التنبيه مش بتفك الإيقاف.';
+        : 'تم إيقاف المطبخ. فريق تكّة هيراجع الحالة، وقراءة التنبيه مش بتفك الإيقاف.';
     final acknowledged = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -321,7 +321,7 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تكة - المطبخ'),
+        title: const Text('تكّة - المطبخ'),
         actions: [
           IconButton(
             onPressed: () {
@@ -497,7 +497,7 @@ class _KitchenSuspensionCard extends StatelessWidget {
             Text(
               canAcknowledge
                   ? 'العملاء يشوفون المطبخ مشغول ولا يستطيعون الطلب لحد ما تضغط «فهمت».'
-                  : 'العملاء يشوفون المطبخ مشغول. قراءة التنبيه لا تفك هذا الإيقاف، وفريق تكة فقط يقدر يعيد التفعيل.',
+                  : 'العملاء يشوفون المطبخ مشغول. قراءة التنبيه لا تفك هذا الإيقاف، وفريق تكّة فقط يقدر يعيد التفعيل.',
               style: const TextStyle(height: 1.5),
             ),
             if (canAcknowledge) ...[
@@ -729,7 +729,7 @@ class _KitchenIntroCard extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'تكة',
+                'تكّة',
                 style: theme.textTheme.titleLarge?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w900,

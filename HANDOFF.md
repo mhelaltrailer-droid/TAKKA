@@ -220,7 +220,7 @@ A new APK is **not** required for this security fix. After upload, an old app ma
 - **Compression:** all uploads resize to max long edge **1280px**, quality **~75**. Flutter (`image` package in an isolate + picker caps), web `upload-field` (canvas/`createImageBitmap` before presign), legacy Sharp path (`.resize({ fit: 'inside', withoutEnlargement: true })` + WebP q75).
 - **Uniform crop ratios:** menu items **4:3**, kitchen cover **16:9**, logo **1:1**. Documents / national ID / deposit proofs / chat: **resize only** (no crop, no enhance).
 - **Light enhance (Flutter food photos only):** mild brightness/contrast + slight sharpen; no hue/saturation shifts. Preview toggle «الصورة الأصلية / المحسّنة» before upload. Web skips enhance (resize+crop only).
-- **Watermark at display time only** (not burned into R2): Flutter `WatermarkedNetworkImage` + web `WatermarkedImage` — small semi-transparent «تكة» + kitchen name in a corner over menu/cover images.
+- **Watermark at display time only** (not burned into R2): Flutter `WatermarkedNetworkImage` + web `WatermarkedImage` — small semi-transparent «تكّة» + kitchen name in a corner over menu/cover images.
 - **Admin settings** (singleton `ImageDisplaySettings`, `/dashboard/admin/image-settings`): `watermarkEnabled` (default true), `enhancementEnabled` (default true), `watermarkPosition` (`bottomLeft` default). Public: `GET /api/discovery/image-settings`.
 
 ---
@@ -370,7 +370,7 @@ Decided 1 Dec 2026:
 
 - Still **one Play app** (تكّة). The courier is a **role inside the same app**, not a separate delivery app.
 - Couriers carry **Takka food orders and** a new pickup-and-drop service **«سِكّة»** (renamed from «وصّلّي حاجة» on 2 Dec 2026) for non-food items within Obour (pickup at one map pin, drop at another). **No buy-on-behalf** in the first version (postponed).
-- **Naming rule:** always write both names with diacritics — **تكّة** and **سِكّة** — so users pronounce them correctly and the names stick. Suggested slogan: «تكّة للأكل، وسِكّة لأي مشوار». Keep the file path `docs/wasselli-7aga-spec.md` so existing links keep working.
+- **Naming rule:** always write both names with diacritics — **تكّة** and **سِكّة** — so users pronounce them correctly and the names stick. Suggested slogan: «تكّة للأكل، وسِكّة لأي مشوار». Keep the file path `docs/wasselli-7aga-spec.md` so existing links keep working. **Applied to the user-visible app/admin strings on 2026-12-02** (display text only: Android label, login, app bars, watermark, push text, admin/web UI, emails, support messages; identifiers, URLs, slugs, package names and DB values are untouched). Needs a new APK/AAB to reach installed phones; admin changes ship with the next admin deploy. iOS `CFBundleDisplayName` is still «Takka Mobile» (no iOS release yet).
 - **Takka food orders are prioritized on the server** (not on the courier's device): they are offered to nearby couriers alone for an admin-editable window (about 1–2 minutes) before other jobs; after a courier finishes a job, a waiting Takka order is offered first.
 - **Cash stays outside the app.** The delivery fee uses the same road-distance per-km tiers as §7 (admin-editable). The price is frozen when the customer confirms.
 - **Prohibited shipments:** cash, cheques, or bank cards; valuables (gold, jewelry, new phones or laptops, or anything above an admin cap); illegal items; dangerous goods (gas, petrol, flammables, chemicals); live animals; items over an admin size/weight cap.
