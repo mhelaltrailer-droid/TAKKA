@@ -1,4 +1,4 @@
-# HANDOFF.md — Takka (تكة)
+# HANDOFF.md — Takka (تكّة)
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
@@ -8,7 +8,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 ## 1. What Takka is
 
-Takka (تكة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
+Takka (تكّة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
 Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest distributed APK is `com.takka.app` **1.0.1+4** (Drive link in §7.5 / §10), still signed with the debug/test keystore until a Gradle signing-config PR is approved. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
@@ -25,7 +25,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 |---|---|
 | `admin/` | Next.js 16 app: public/customer web surface, kitchen dashboard, admin dashboard, and all APIs (Prisma + Clerk). Render `rootDir` is this folder. |
 | `takka_mobile/` | Flutter app for customers and kitchens (`clerk_flutter` / `clerk_auth`). Android applicationId / namespace: `com.takka.app`. Local fork: `takka_mobile/packages/clerk_auth` (Clerk FAPI null `passkey.name`). |
-| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «وصّلّي حاجة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch) |
+| `docs/` | `clerk-session.md`, `demo-data.md`, `fcm-setup.md`, `release-apk.md`, `wasselli-7aga-spec.md` (courier + «سِكّة», post-launch), `whatsapp-ai-agent-spec.md` (WhatsApp support agent, post-launch) |
 | `marketing/` | Marketing assets and copy |
 | `admin/.env.example` | Env var **names** and comments. Never commit real values. |
 | `.github/workflows/release-apk.yml` | APK release workflow |
@@ -194,13 +194,13 @@ What the merged R2 work does:
 - Database is on **Neon**, not Render. Render is only for app hosting / URLs.
 - Stay on the **old Render account**. New-account migration is postponed until a working card is available.
 - **Delivery / courier** will be built **inside Takka**, not as a separate prototype. Implementation has **not** started. Decisions as of 19 Nov 2026:
-  - Couriers are freelance **«مندوب تكة»**: the kitchen requests a courier when the food is ready, and the nearest courier accepts.
+  - Couriers are freelance **«مندوب تكّة»**: the kitchen requests a courier when the food is ready, and the nearest courier accepts.
   - The courier is a **role inside the same Takka Flutter app** (one Play app with customer, kitchen, and courier roles), built from scratch. It is not a separate app, not a mobile web page, and not the old prototype.
   - Fee is based on **road distance** from the kitchen location to the client location, using a free routing service such as **OSRM** (not a straight-line distance, and not Google Maps for v1).
   - Starting per-km tiers (all editable in the admin dashboard): **10 EGP/km for 0–3 km**, **7 EGP/km for 3–6 km**, **5 EGP/km for 6–10 km**, and **3.5 EGP/km beyond 10 km** as the floor.
   - **Customer self-pickup** stays a core option.
   - Still open: whether tracking is a **live map** of the courier or **order-status stages** only (accepted, preparing, out, delivered). Stages are suggested for v1.
-- **Delivery update (1 Dec 2026):** still one app and an in-app courier role. Couriers will also carry a new Obour pickup-and-drop service «وصّلّي حاجة» (no buy-on-behalf in v1). Takka food orders are prioritized **on the server**. Packaging and contents of errand shipments are the customer's responsibility; the courier may inspect before packing. Cash, valuables, and illegal items are prohibited. **Build this after the 29 Dec 2026 launch.** Full decision: §7.10 and `docs/wasselli-7aga-spec.md`.
+- **Delivery update (1 Dec 2026):** still one app and an in-app courier role. Couriers will also carry a new Obour pickup-and-drop service «سِكّة» (renamed from «وصّلّي حاجة» on 2 Dec 2026; no buy-on-behalf in v1). Takka food orders are prioritized **on the server**. Packaging and contents of errand shipments are the customer's responsibility; the courier may inspect before packing. Cash, valuables, and illegal items are prohibited. **Build this after the 29 Dec 2026 launch.** Full decision: §7.10 and `docs/wasselli-7aga-spec.md`.
 - **Standing rule:** any configurable value (prices, tiers, limits, feature flags, copy that may change) must live in the **admin dashboard**, never hardcoded.
 - Media is on **Cloudflare R2**. PR #7 and PR #8 are merged. Image migration of existing test files is done. Keep `UPLOADTHING_TOKEN` until a few new uploads are tested.
 - Clerk sessions: **365 days**, no inactivity timeout (done 2026-11-18).
@@ -326,14 +326,15 @@ A read-only audit of `d82bfd7` found one real N+1 on a hot path. **No fix PR has
 - **Intended fix (not started):** expire stale offers once, include offer price/stock fields on the existing menu-item load, and price lines in memory. Keep per-line writes on the commit path only, or batch them. No schema change. Small PR (`checkout-quote.ts` + `deals.ts`, maybe a unit test).
 - Local audit notes (not in this repo): `/workspace/takka/n1-audit.md`.
 
-## 7.10 Courier role and «وصّلّي حاجة» (DECIDED 2026-12-01)
+## 7.10 Courier role and «سِكّة» (DECIDED 2026-12-01; renamed 2026-12-02)
 
 Updates the 19 Nov 2026 delivery decisions in §7. **Do not start this build before the 29 Dec 2026 public launch.** Implementation still needs a usage estimate and owner approval, in small PRs.
 
 Decided 1 Dec 2026:
 
-- Still **one Play app** (تكة). The courier is a **role inside the same app**, not a separate delivery app.
-- Couriers carry **Takka food orders and** a new pickup-and-drop service **«وصّلّي حاجة»** for non-food items within Obour (pickup at one map pin, drop at another). **No buy-on-behalf** in the first version (postponed).
+- Still **one Play app** (تكّة). The courier is a **role inside the same app**, not a separate delivery app.
+- Couriers carry **Takka food orders and** a new pickup-and-drop service **«سِكّة»** (renamed from «وصّلّي حاجة» on 2 Dec 2026) for non-food items within Obour (pickup at one map pin, drop at another). **No buy-on-behalf** in the first version (postponed).
+- **Naming rule:** always write both names with diacritics — **تكّة** and **سِكّة** — so users pronounce them correctly and the names stick. Suggested slogan: «تكّة للأكل، وسِكّة لأي مشوار». Keep the file path `docs/wasselli-7aga-spec.md` so existing links keep working.
 - **Takka food orders are prioritized on the server** (not on the courier's device): they are offered to nearby couriers alone for an admin-editable window (about 1–2 minutes) before other jobs; after a courier finishes a job, a waiting Takka order is offered first.
 - **Cash stays outside the app.** The delivery fee uses the same road-distance per-km tiers as §7 (admin-editable). The price is frozen when the customer confirms.
 - **Prohibited shipments:** cash, cheques, or bank cards; valuables (gold, jewelry, new phones or laptops, or anything above an admin cap); illegal items; dangerous goods (gas, petrol, flammables, chemicals); live animals; items over an admin size/weight cap.
@@ -362,7 +363,7 @@ Fix (this PR): `/api/health` is a JSON-only ping again. The sweep stays on order
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
 
-1. **Delivery / «وصّلّي حاجة» (build only after the 29 Dec 2026 launch):** the in-app courier role, distance-based fees, self-pickup, server-side Takka priority, and the errand rules are decided (see §7 and §7.10; spec: `docs/wasselli-7aga-spec.md`). Still open: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation. Give a usage estimate and wait for approval before writing any of this code; prefer small sequential PRs.
+1. **Delivery / «سِكّة» (build only after the 29 Dec 2026 launch):** the in-app courier role, distance-based fees, self-pickup, server-side Takka priority, and the errand rules are decided (see §7 and §7.10; spec: `docs/wasselli-7aga-spec.md`). Still open: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation. Give a usage estimate and wait for approval before writing any of this code; prefer small sequential PRs.
 2. **Cursor cloud Environment** for this repo.
 3. **Facebook group** for Obour / kitchen recruitment (content only with owner approval; agents must not post).
 4. **Release keystore — created 1 Dec 2026** (see §7.7 and `docs/release-apk.md`). Still pending owner approval: offsite backup, and a small Gradle signing-config PR (about 1% usage) so future APKs use the upload key. Current distributed APK `1.0.1+4` is still debug/test-signed.
@@ -411,7 +412,7 @@ These are **proposals**, not decisions. They do not override §7, §8, or §9. A
 
 **Phase 5: Growth**
 
-- **Delivery / courier inside Takka, including «وصّلّي حاجة»** — design is decided in §7 and §7.10 (`docs/wasselli-7aga-spec.md`). Implementation has not started and should wait until **after the 29 Dec 2026 launch**. It still needs a usage-size estimate and owner approval before any build, in small PRs. Remaining product questions: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation.
+- **Delivery / courier inside Takka, including «سِكّة»** — design is decided in §7 and §7.10 (`docs/wasselli-7aga-spec.md`). Implementation has not started and should wait until **after the 29 Dec 2026 launch**. It still needs a usage-size estimate and owner approval before any build, in small PRs. Remaining product questions: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation.
 - **WhatsApp AI customer-support agent** — design only (2 Dec 2026). Post-launch. Recommended path: in-house Cloud API + an admin-editable knowledge base, not a paid inbox platform. Spec: `docs/whatsapp-ai-agent-spec.md`. Do not start any build without a usage estimate and owner approval; keep PRs small. Do not message on WhatsApp without a fresh explicit approval.
 - «قِدرة الحي» package, once the core flow is proven.
 - Online payment if volume grows.
@@ -459,12 +460,12 @@ These concern how kitchens and customers work together inside the app. None of t
 
 Delivery (discussion points only; they must not conflict with the §7 decisions):
 
-The following are already **decided** in §7 and §7.10 and are not open proposals: freelance «مندوب تكة» couriers (the kitchen requests a courier when the food is ready; the nearest courier accepts); courier as a role inside the same Takka Flutter app (one Play app — not a separate app, not a mobile web page, and not the old prototype); couriers also carry «وصّلّي حاجة» pickup-and-drop jobs in Obour, with server-side priority for Takka food orders; no buy-on-behalf in v1; fee by road distance (OSRM, admin-editable tiers in §7); cash outside the app; customer self-pickup remains a core option; packaging and contents of errand shipments are the customer's responsibility, and the courier may inspect before packing. Implementation has not started and waits until after the 29 Dec 2026 launch. Still open: live map vs status stages (stages suggested for v1); commission collection; unclear-fault compensation.
+The following are already **decided** in §7 and §7.10 and are not open proposals: freelance «مندوب تكّة» couriers (the kitchen requests a courier when the food is ready; the nearest courier accepts); courier as a role inside the same Takka Flutter app (one Play app — not a separate app, not a mobile web page, and not the old prototype); couriers also carry «سِكّة» pickup-and-drop jobs in Obour, with server-side priority for Takka food orders; no buy-on-behalf in v1; fee by road distance (OSRM, admin-editable tiers in §7); cash outside the app; customer self-pickup remains a core option; packaging and contents of errand shipments are the customer's responsibility, and the courier may inspect before packing. Implementation has not started and waits until after the 29 Dec 2026 launch. Still open: live map vs status stages (stages suggested for v1); commission collection; unclear-fault compensation.
 
 Remaining discussion points:
 
 - **Pickup** stays a core option and can be used in the pilot (`DeliveryType` already exists in §3) even before the courier flow is built.
-- **Operational responsibility (working rule, some cases still open):** for food, prep/packing problems are the kitchen's, and problems after the courier collects are the courier's. For «وصّلّي حاجة», packaging and contents are the customer's; the courier is responsible for care after pickup, up to an admin cap. Still open: who pays when fault is unclear. Write the final wording into kitchen and courier terms before any delivery code ships (see §7.10).
+- **Operational responsibility (working rule, some cases still open):** for food, prep/packing problems are the kitchen's, and problems after the courier collects are the courier's. For «سِكّة», packaging and contents are the customer's; the courier is responsible for care after pickup, up to an admin cap. Still open: who pays when fault is unclear. Write the final wording into kitchen and courier terms before any delivery code ships (see §7.10).
 
 One account with multiple roles (proposal, needs a decision before the user base grows):
 
@@ -544,7 +545,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Release upload keystore (1 Dec 2026): §7.7
 - Launch roadmap and budget (target 29 Dec 2026): §7.8
 - Checkout quote N+1 (pending approval): §7.9
-- Courier role and «وصّلّي حاجة» (1 Dec 2026): §7.10 and `docs/wasselli-7aga-spec.md`
+- Courier role and «سِكّة» (renamed 2 Dec 2026 from «وصّلّي حاجة»): §7.10 and `docs/wasselli-7aga-spec.md`
 - WhatsApp AI support agent (2 Dec 2026, post-launch plan): `docs/whatsapp-ai-agent-spec.md`
 - Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026, updated 1 Dec): §8.2
 - Clerk sessions: `docs/clerk-session.md`
