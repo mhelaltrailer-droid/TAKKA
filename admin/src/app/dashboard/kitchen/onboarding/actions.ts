@@ -12,6 +12,7 @@ import { assertObourLocation } from "@/lib/districts";
 import { KITCHEN_COORDS_REQUIRED } from "@/lib/kitchen-onboarding-copy";
 import { isValidLatLng } from "@/lib/maps";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
+import { parseInstapayLink } from "@/lib/instapay";
 import { normalizeDocumentFileUrl } from "@/lib/private-media-url";
 import { slugify } from "@/lib/slug";
 
@@ -40,7 +41,11 @@ export async function saveKitchenOnboarding(formData: FormData) {
   const logoUrl = getString(formData, "logoUrl");
   const coverImageUrl = getString(formData, "coverImageUrl");
   const instapayHandle = getString(formData, "instapayHandle");
-  const instapayLink = getString(formData, "instapayLink");
+  const instapayLinkParsed = parseInstapayLink(getString(formData, "instapayLink"));
+  if (!instapayLinkParsed.ok) {
+    throw new Error(instapayLinkParsed.error);
+  }
+  const instapayLink = instapayLinkParsed.href;
   const nationalIdImageUrl = getString(formData, "nationalIdImageUrl");
   const latitude = getOptionalNumber(formData, "latitude");
   const longitude = getOptionalNumber(formData, "longitude");

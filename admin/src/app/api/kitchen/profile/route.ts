@@ -20,6 +20,7 @@ import {
   normalizeDocumentFileUrl,
   toClientDocumentUrl,
 } from "@/lib/private-media-url";
+import { parseInstapayLink } from "@/lib/instapay";
 import { slugify } from "@/lib/slug";
 
 type KitchenProfilePayload = {
@@ -127,6 +128,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const instapayLink = parseInstapayLink(payload.instapayLink);
+    if (!instapayLink.ok) {
+      return NextResponse.json({ error: instapayLink.error }, { status: 400 });
+    }
+
     const region = await db.region.upsert({
       where: {
         cityName_regionName: {
@@ -211,14 +217,14 @@ export async function POST(request: Request) {
       update: {
         paymentType: PaymentType.INSTAPAY,
         accountNumberOrHandle: payload.instapayHandle?.trim() || null,
-        paymentLink: payload.instapayLink?.trim() || null,
+        paymentLink: instapayLink.href || null,
         isActive: true,
       },
       create: {
         kitchenId: kitchen.id,
         paymentType: PaymentType.INSTAPAY,
         accountNumberOrHandle: payload.instapayHandle?.trim() || null,
-        paymentLink: payload.instapayLink?.trim() || null,
+        paymentLink: instapayLink.href || null,
         isActive: true,
       },
     });
