@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
 
 /**
- * Optional dedicated trigger for the same sweep /api/health already runs.
- * If CRON_SECRET is set, require it. The health ping does not use this secret
- * because the existing uptime monitor does not send one.
+ * Optional dedicated trigger for the kitchen-acceptance sweep (also run
+ * lazily on order and kitchen reads). If CRON_SECRET is set, require it.
+ * /api/health is a DB-free uptime ping and does not run this sweep.
  */
 function isAuthorized(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
