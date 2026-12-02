@@ -8,6 +8,10 @@ import { StatusPill } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { UploadField } from "@/components/upload-field";
 import {
+  INSTAPAY_LINK_HELP,
+  instapayLinkError,
+} from "@/lib/instapay";
+import {
   KITCHEN_COORDS_REQUIRED,
   KITCHEN_LOCATION_HINT,
   KITCHEN_ONBOARDING_DRAFT_KEY,
@@ -156,6 +160,12 @@ export function KitchenOnboardingWizard({
         return KITCHEN_COORDS_REQUIRED;
       }
     }
+    if (step === 3 || step === 4) {
+      const linkError = instapayLinkError(draft.instapayLink);
+      if (linkError) {
+        return linkError;
+      }
+    }
     return null;
   }
 
@@ -233,6 +243,11 @@ export function KitchenOnboardingWizard({
   return (
     <form
       action={async (formData) => {
+        const error = validateStep(4);
+        if (error) {
+          setStepError(error);
+          return;
+        }
         window.localStorage.removeItem(KITCHEN_ONBOARDING_DRAFT_KEY);
         await saveKitchenOnboarding(formData);
       }}
@@ -377,6 +392,7 @@ export function KitchenOnboardingWizard({
             label="رابط إنستاباي"
             value={draft.instapayLink}
             onChange={(value) => updateDraft({ instapayLink: value })}
+            helpText={INSTAPAY_LINK_HELP}
           />
           <UploadField
             endpoint="kitchenDocument"
@@ -486,10 +502,12 @@ function Field({
   label,
   value,
   onChange,
+  helpText,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  helpText?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -499,6 +517,9 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-2xl border border-zinc-300 px-4 py-3 outline-none"
       />
+      {helpText ? (
+        <p className="text-xs leading-6 text-zinc-500">{helpText}</p>
+      ) : null}
     </div>
   );
 }
