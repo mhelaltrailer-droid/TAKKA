@@ -8,6 +8,7 @@ import '../../../core/ui/takka_skeletons.dart';
 import '../../cart/presentation/addresses_screen.dart';
 import '../../home/data/customer_discovery_service.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../courier/presentation/courier_entry_tile.dart';
 import 'delete_account_confirm_dialog.dart';
 
 const _notificationsEnabledKey = 'takka.notificationsEnabled';
@@ -266,6 +267,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                       );
                     },
                   ),
+                  const CourierEntryTile(),
                   _AccountRow(
                     icon: Icons.logout_rounded,
                     iconBg: const Color(0xFFFFEBEE),

@@ -38,7 +38,7 @@ class MobileUploadService {
     return Uri.parse('$base$path');
   }
 
-  /// Picks from gallery, compresses (max 1280 long edge, q~75), optionally
+  /// Picks from gallery (or the live camera when [source] is camera), compresses (max 1280 long edge, q~75), optionally
   /// crops + lightly enhances food photos, then presigns and PUTs to R2.
   ///
   /// Pass [context] for food purposes so the kitchen can toggle
@@ -47,18 +47,24 @@ class MobileUploadService {
     required String sessionToken,
     required String purpose,
     BuildContext? context,
+    ImageSource source = ImageSource.gallery,
+    bool frontCamera = false,
   }) async {
     final XFile? file;
     try {
       file = await _picker.pickImage(
-        source: ImageSource.gallery,
+        source: source,
+        preferredCameraDevice:
+            frontCamera ? CameraDevice.front : CameraDevice.rear,
         maxWidth: kImageMaxLongEdge.toDouble(),
         maxHeight: kImageMaxLongEdge.toDouble(),
         imageQuality: kImageExportQuality,
       );
     } catch (_) {
       throw UploadException(
-        'تعذر فتح معرض الصور. تأكد من السماح للتطبيق بالوصول للصور.',
+        source == ImageSource.camera
+            ? 'تعذر فتح الكاميرا. تأكد من السماح للتطبيق باستخدام الكاميرا.'
+            : 'تعذر فتح معرض الصور. تأكد من السماح للتطبيق بالوصول للصور.',
       );
     }
 
