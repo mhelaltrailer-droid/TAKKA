@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/friendly_error.dart';
 import '../../../core/validation/phone.dart';
 import '../data/courier_install_id.dart';
+import '../data/courier_models.dart';
 import '../data/courier_service.dart';
 import '../data/courier_share.dart';
 
@@ -22,9 +23,13 @@ class CourierSignupScreen extends StatefulWidget {
     super.key,
     required this.codeRequired,
     required this.onRegistered,
+    this.vehicleTypes = defaultCourierVehicleTypes,
   });
 
   final bool codeRequired;
+
+  /// Vehicle ids the admin enabled. Only these are offered.
+  final List<String> vehicleTypes;
 
   /// Called after the profile is created (the hub then asks for the photos).
   final VoidCallback onRegistered;
@@ -41,13 +46,21 @@ class _CourierSignupScreenState extends State<CourierSignupScreen> {
   final _nationalId = TextEditingController();
   final _code = TextEditingController();
 
-  String _vehicle = 'motorcycle';
+  late String _vehicle = _offeredVehicles.first.$1;
   bool _checkingCode = false;
   bool _submitting = false;
   String? _validatedCode;
   String? _codeMessage;
   bool _codeOk = false;
   String? _error;
+
+  List<(String, String, IconData)> get _offeredVehicles {
+    final offered = [
+      for (final vehicle in _vehicles)
+        if (widget.vehicleTypes.contains(vehicle.$1)) vehicle,
+    ];
+    return offered.isEmpty ? [_vehicles.first] : offered;
+  }
 
   @override
   void dispose() {
@@ -85,8 +98,8 @@ class _CourierSignupScreenState extends State<CourierSignupScreen> {
         _validatedCode = result.valid ? normalized : null;
         _codeMessage = result.valid
             ? (result.referrerFirstName != null
-                ? 'الكود شغّال (من ${result.referrerFirstName})'
-                : 'الكود شغّال')
+                  ? 'الكود شغّال (من ${result.referrerFirstName})'
+                  : 'الكود شغّال')
             : (result.error ?? 'الكود غلط أو مش شغّال.');
       });
     } catch (error) {
@@ -193,7 +206,8 @@ class _CourierSignupScreenState extends State<CourierSignupScreen> {
                   labelText: 'الرقم القومي (14 رقم)',
                   counterText: '',
                 ),
-                validator: (value) => normalizeNationalIdInput(value ?? '') == null
+                validator: (value) =>
+                    normalizeNationalIdInput(value ?? '') == null
                     ? 'الرقم القومي لازم يكون 14 رقم صح'
                     : null,
               ),
@@ -207,7 +221,7 @@ class _CourierSignupScreenState extends State<CourierSignupScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final (value, label, icon) in _vehicles)
+                  for (final (value, label, icon) in _offeredVehicles)
                     ChoiceChip(
                       avatar: Icon(icon, size: 18),
                       label: Text(label),
@@ -247,8 +261,8 @@ class _CourierSignupScreenState extends State<CourierSignupScreen> {
                 ),
                 validator: (value) =>
                     widget.codeRequired && (value ?? '').trim().isEmpty
-                        ? 'لازم كود ترشيح من مندوب'
-                        : null,
+                    ? 'لازم كود ترشيح من مندوب'
+                    : null,
               ),
               if (_codeMessage != null) ...[
                 const SizedBox(height: 6),

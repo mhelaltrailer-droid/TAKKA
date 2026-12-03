@@ -1,6 +1,12 @@
-enum PushAudience { kitchen, customer }
+enum PushAudience { kitchen, customer, courier }
 
-enum PushRoute { kitchenOrders, kitchenHome, orderTracking, notifications }
+enum PushRoute {
+  kitchenOrders,
+  kitchenHome,
+  orderTracking,
+  courierJobs,
+  notifications,
+}
 
 class PushTarget {
   const PushTarget({
@@ -21,12 +27,14 @@ class PushTarget {
     final audience = switch (data['audience']?.toString()) {
       'kitchen' => PushAudience.kitchen,
       'customer' => PushAudience.customer,
+      'courier' => PushAudience.courier,
       _ => null,
     };
     final route = switch (data['route']?.toString()) {
       'kitchen_orders' => PushRoute.kitchenOrders,
       'kitchen_home' => PushRoute.kitchenHome,
       'order_tracking' => PushRoute.orderTracking,
+      'courier_jobs' => PushRoute.courierJobs,
       'notifications' => PushRoute.notifications,
       _ => null,
     };

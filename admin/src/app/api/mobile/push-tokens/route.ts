@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 
 import { getCurrentAppUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-
-const tokenSchema = z.object({
-  token: z.string().trim().min(10).max(4096),
-  platform: z.enum(["android", "ios"]).optional(),
-});
-
-const MAX_TOKENS_PER_USER = 8;
+import {
+  parseRegisterBody,
+  parseUnregisterBody,
+  registerDeviceToken,
+  unregisterDeviceToken,
+} from "@/lib/push-tokens";
 
 async function requireUser() {
   const user = await getCurrentAppUser();
@@ -45,39 +43,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const parsed = tokenSchema.safeParse(json);
-    if (!parsed.success) {
+    const parsed = parseRegisterBody(json);
+    if (!parsed) {
       return NextResponse.json(
         { error: "INVALID_TOKEN", message: "رمز الجهاز غير صالح." },
         { status: 400 },
       );
     }
 
-    const platform = parsed.data.platform ?? "android";
-    await db.devicePushToken.upsert({
-      where: { token: parsed.data.token },
-      create: {
-        userId: user.appUserId,
-        token: parsed.data.token,
-        platform,
-      },
-      update: {
-        userId: user.appUserId,
-        platform,
-      },
-    });
-
-    const extras = await db.devicePushToken.findMany({
-      where: { userId: user.appUserId },
-      orderBy: { updatedAt: "desc" },
-      skip: MAX_TOKENS_PER_USER,
-      select: { id: true },
-    });
-    if (extras.length > 0) {
-      await db.devicePushToken.deleteMany({
-        where: { id: { in: extras.map((row) => row.id) } },
-      });
-    }
+    await registerDeviceToken(db.devicePushToken, user.appUserId, parsed);
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -106,20 +80,19 @@ export async function DELETE(request: Request) {
       );
     }
 
-    const parsed = tokenSchema.pick({ token: true }).safeParse(json);
-    if (!parsed.success) {
+    const parsed = parseUnregisterBody(json);
+    if (!parsed) {
       return NextResponse.json(
         { error: "INVALID_TOKEN", message: "رمز الجهاز غير صالح." },
         { status: 400 },
       );
     }
 
-    await db.devicePushToken.deleteMany({
-      where: {
-        token: parsed.data.token,
-        userId: user.appUserId,
-      },
-    });
+    await unregisterDeviceToken(
+      db.devicePushToken,
+      user.appUserId,
+      parsed.token,
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {

@@ -44,7 +44,7 @@ The phone receives messages. Render sends them.
 
 **Option A — one variable (simplest)**
 
-`FIREBASE_SERVICE_ACCOUNT_JSON` = the full JSON file contents (one value). The `private_key` inside Google's file already contains `\n` escapes. Paste it as-is.
+`TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON` (or the older name `FIREBASE_SERVICE_ACCOUNT_JSON`) = the full JSON file contents (one value). The `private_key` inside Google's file already contains `\n` escapes. Paste it as-is.
 
 **Option B — three variables**
 
@@ -66,9 +66,15 @@ The phone receives messages. Render sends them.
 
 If the env vars or `google-services.json` are missing, step 4 does nothing and the order APIs still succeed. The in-app Pusher alert still plays while the kitchen app is open.
 
+## 4. Admin switches and the loud kitchen alert
+
+- `/dashboard/admin/push-settings` (admin only): master on/off, kitchen new-order alert on/off, customer updates on/off, courier job alerts on/off. It also shows whether the server key is a usable service account.
+- A new order is pushed to the kitchen on the Android channel `takka_kitchen_orders` (high priority, alarm audio usage, vibration, sound `res/raw/new_order.wav`). All other pushes use `takka_alerts`.
+- Local APK build with the Firebase file kept outside the repo: `GOOGLE_SERVICES_JSON_FILE=/path/to/google-services.json bash scripts/build_release_apk.sh`.
+
 ## Notes
 
-- Notification channel id: `takka_alerts` (created by the app on startup).
+- Notification channel ids: `takka_alerts` and `takka_kitchen_orders` (both created by the app on startup).
 - Tokens are stored per user and removed on logout, on token refresh replacement, and when FCM says the token is no longer valid.
 - Do not put the service-account JSON or `google-services.json` in git.
 - The Firebase Android app must use package `com.takka.app`. A `google-services.json` registered to `com.example.takka_mobile` will not match this build; CI rejects that file.

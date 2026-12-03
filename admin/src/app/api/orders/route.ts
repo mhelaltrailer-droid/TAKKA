@@ -194,6 +194,7 @@ export async function POST(request: Request) {
       type: NotificationType.ORDER,
       title: "طلب جديد",
       body: `تم استلام طلب جديد برقم ${order.orderNumber}.`,
+      pushKind: "new_order",
     });
 
     const created = {

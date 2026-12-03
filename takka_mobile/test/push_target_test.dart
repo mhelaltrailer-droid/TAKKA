@@ -31,4 +31,16 @@ void main() {
       isNull,
     );
   });
+
+  test('parses a courier job alert without an order id', () {
+    final target = PushTarget.tryParse({
+      'audience': 'courier',
+      'route': 'courier_jobs',
+      'orderId': '',
+      'title': 'توصيلة جديدة',
+    });
+    expect(target?.audience, PushAudience.courier);
+    expect(target?.route, PushRoute.courierJobs);
+    expect(target?.orderId, isNull);
+  });
 }

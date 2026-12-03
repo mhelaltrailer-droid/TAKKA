@@ -33,6 +33,21 @@ void main() {
     });
   });
 
+  group('enabled vehicle types', () {
+    test('keeps the known ids the server sends', () {
+      expect(courierVehicleTypesFromApi(['car', 'bicycle', 'boat']), [
+        'car',
+        'bicycle',
+      ]);
+    });
+
+    test('falls back to motorcycle + bicycle when missing or empty', () {
+      expect(courierVehicleTypesFromApi(null), ['motorcycle', 'bicycle']);
+      expect(courierVehicleTypesFromApi(<String>[]), ['motorcycle', 'bicycle']);
+      expect(courierVehicleTypesFromApi(['boat']), ['motorcycle', 'bicycle']);
+    });
+  });
+
   test('share text carries the code and no link when none is given', () {
     final text = buildCourierShareText(code: 'SK-AB23CD');
     expect(text, contains('SK-AB23CD'));
@@ -90,10 +105,10 @@ void main() {
       expect(me.status, CourierStatusKind.accepted);
       expect(me.vehicleNeedsLicense, isTrue);
       expect(me.canReceiveOrders, isFalse);
-      expect(
-        me.missingRequired,
-        [CourierDocType.nationalIdBack, CourierDocType.selfie],
-      );
+      expect(me.missingRequired, [
+        CourierDocType.nationalIdBack,
+        CourierDocType.selfie,
+      ]);
       expect(me.referralCode?.remaining, 7);
     });
 

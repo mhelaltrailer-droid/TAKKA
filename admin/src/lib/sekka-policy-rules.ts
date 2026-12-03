@@ -4,6 +4,11 @@
  * (admin dashboard is the source of truth), never these defaults.
  */
 
+import {
+  DEFAULT_ENABLED_VEHICLE_TYPES,
+  normalizeVehicleTypes,
+} from "@/lib/courier-vehicles";
+
 export const SEKKA_POLICY_ID = "default";
 
 export type SekkaPolicyValues = {
@@ -19,6 +24,8 @@ export type SekkaPolicyValues = {
   deliveryCodeMaxAttempts: number;
   deliveryCodeLockMinutes: number;
   courierMaxActiveJobs: number;
+  /** Vehicle types a new courier may choose. Existing couriers keep theirs. Never empty. */
+  enabledVehicleTypes: string[];
   foodSafetyPledgeRequired: boolean;
   foodSafetyPledgeVersion: number;
   /** Empty = built-in default wording (see food-safety-pledge.ts). */
@@ -39,6 +46,7 @@ export const SEKKA_POLICY_DEFAULTS: SekkaPolicyValues = {
   deliveryCodeMaxAttempts: 5,
   deliveryCodeLockMinutes: 15,
   courierMaxActiveJobs: 1,
+  enabledVehicleTypes: [...DEFAULT_ENABLED_VEHICLE_TYPES],
   foodSafetyPledgeRequired: false,
   foodSafetyPledgeVersion: 1,
   foodSafetyPledgeText: "",
@@ -85,7 +93,7 @@ export function parseSekkaPolicyInput(
 ): { ok: true; value: SekkaPolicyValues } | { ok: false; error: string } {
   const value = { ...SEKKA_POLICY_DEFAULTS } as Record<
     string,
-    number | boolean | string
+    number | boolean | string | string[]
   >;
 
   for (const key of BOOLEAN_KEYS) {
@@ -106,6 +114,15 @@ export function parseSekkaPolicyInput(
       };
     }
     value[key] = n;
+  }
+
+  // A missing key keeps the defaults; an explicit empty list is rejected.
+  if (raw.enabledVehicleTypes !== undefined) {
+    const types = normalizeVehicleTypes(raw.enabledVehicleTypes);
+    if (types.length === 0) {
+      return { ok: false, error: "لازم تسيب وسيلة توصيل واحدة على الأقل مفعّلة." };
+    }
+    value.enabledVehicleTypes = types;
   }
 
   const pledgeText = String(raw.foodSafetyPledgeText ?? "").trim();

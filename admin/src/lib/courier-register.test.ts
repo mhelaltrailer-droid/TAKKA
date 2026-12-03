@@ -163,6 +163,25 @@ describe("registerCourier", () => {
     if (!result.ok) assert.equal(result.code, "SIGNUP_CLOSED");
   });
 
+  it("only accepts vehicle types the admin enabled (defaults: motorcycle + bicycle)", async () => {
+    const bike = await run({ vehicleType: "bicycle" });
+    assert.equal(bike.ok, true);
+    const car = await run({ vehicleType: "car" });
+    assert.equal(!car.ok && car.code, "VEHICLE_DISABLED");
+    const walking = await run({ vehicleType: "walking" });
+    assert.equal(!walking.ok && walking.code, "VEHICLE_DISABLED");
+    const unknown = await run({ vehicleType: "boat" });
+    assert.equal(!unknown.ok && unknown.code, "INVALID_VEHICLE");
+  });
+
+  it("accepts a type once the admin enables it", async () => {
+    const result = await run(
+      { vehicleType: "car" },
+      { ...policy, enabledVehicleTypes: ["motorcycle", "bicycle", "car"] },
+    );
+    assert.equal(result.ok, true);
+  });
+
   it("fails closed without the hash pepper", async () => {
     const result = await registerCourier(db as never, policy, undefined, input());
     assert.equal(result.ok, false);

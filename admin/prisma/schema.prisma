@@ -898,6 +898,8 @@ model SekkaPolicy {
   deliveryCodeLockMinutes     Int      @default(15)
   /// Jobs one courier may hold at the same time (accepted or picked up).
   courierMaxActiveJobs        Int      @default(1)
+  /// Vehicle types couriers may pick at signup (motorcycle, bicycle, walking, car). Admin-editable; never empty.
+  enabledVehicleTypes         String[] @default(["motorcycle", "bicycle"])
   /// Kitchens must accept the food-safety pledge before accepting new orders. Off by default.
   foodSafetyPledgeRequired    Boolean  @default(false)
   /// Raising this asks every kitchen to accept the pledge again.
@@ -949,4 +951,19 @@ model CourierJob {
 
   @@index([status, requestedAt])
   @@index([courierId, status])
+}
+
+/// Push (FCM) switches. Singleton row edited at /dashboard/admin/push-settings.
+/// Additive table only — safe for `prisma db push`. Seeded from push-settings.ts on first read.
+model PushSettings {
+  id                      String   @id
+  /// Master switch. When false no push is sent (in-app + Pusher notifications still work).
+  pushEnabled             Boolean
+  /// Loud alarm-style push to the kitchen when a new order arrives.
+  kitchenNewOrderEnabled  Boolean
+  /// Push to customers on order updates (accepted, ready, delivered, cancelled, chat...).
+  customerUpdatesEnabled  Boolean
+  /// «سِكّة» push to couriers: new delivery job available, job cancelled. Default on.
+  courierJobAlertsEnabled Boolean  @default(true)
+  updatedAt               DateTime @updatedAt
 }

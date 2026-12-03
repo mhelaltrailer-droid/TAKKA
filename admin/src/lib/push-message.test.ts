@@ -10,6 +10,30 @@ import {
 } from "./push-message";
 
 describe("readFirebaseServiceAccount", () => {
+  it("prefers TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON and rejects non service accounts", () => {
+    const good = JSON.stringify({
+      type: "service_account",
+      project_id: "takka-test",
+      client_email: "push@takka-test.iam.gserviceaccount.com",
+      private_key: "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n",
+    });
+    const account = readFirebaseServiceAccount({
+      TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON: good,
+      FIREBASE_SERVICE_ACCOUNT_JSON: "{}",
+    });
+    assert.equal(account?.projectId, "takka-test");
+
+    // A google-services.json pasted by mistake must not count as configured.
+    const wrong = JSON.stringify({
+      project_info: { project_id: "takka-test" },
+      client: [],
+    });
+    assert.equal(
+      readFirebaseServiceAccount({ TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON: wrong }),
+      null,
+    );
+  });
+
   it("returns null when nothing is set", () => {
     assert.equal(readFirebaseServiceAccount({}), null);
   });

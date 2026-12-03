@@ -1,13 +1,34 @@
 import { NotificationType, UserRole } from "@prisma/client";
 
 export const TAKKA_PUSH_CHANNEL_ID = "takka_alerts";
+/** Loud channel for kitchen «new order» alerts. Must match the Flutter channel and res/raw/new_order. */
+export const TAKKA_KITCHEN_ORDERS_CHANNEL_ID = "takka_kitchen_orders";
+export const TAKKA_KITCHEN_ORDERS_SOUND = "new_order";
 
-export type PushAudience = "kitchen" | "customer";
+/** Env var names the service account JSON may be read from, in priority order. */
+export const FIREBASE_SERVICE_ACCOUNT_ENV_KEYS = [
+  "TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON",
+  "FIREBASE_SERVICE_ACCOUNT_JSON",
+] as const;
+
+/** The raw JSON env value that is set (if any), regardless of whether it is usable. */
+export function rawFirebaseServiceAccountJson(env: EnvLike = process.env) {
+  for (const key of FIREBASE_SERVICE_ACCOUNT_ENV_KEYS) {
+    const value = env[key]?.trim();
+    if (value) {
+      return value;
+    }
+  }
+  return "";
+}
+
+export type PushAudience = "kitchen" | "customer" | "courier";
 
 export type PushRoute =
   | "kitchen_orders"
   | "kitchen_home"
   | "order_tracking"
+  | "courier_jobs"
   | "notifications";
 
 export type FirebaseServiceAccount = {
@@ -55,20 +76,24 @@ function accountFromParts(
 }
 
 /**
- * Reads either FIREBASE_SERVICE_ACCOUNT_JSON or the three separate vars.
+ * Reads TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON, FIREBASE_SERVICE_ACCOUNT_JSON, or the three separate vars.
  * Returns null when Firebase is not configured so callers can skip push.
  */
 export function readFirebaseServiceAccount(
   env: EnvLike = process.env,
 ): FirebaseServiceAccount | null {
-  const rawJson = env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  const rawJson = rawFirebaseServiceAccountJson(env);
   if (rawJson) {
     try {
       const parsed = JSON.parse(rawJson) as {
+        type?: string;
         project_id?: string;
         client_email?: string;
         private_key?: string;
       };
+      if (parsed.type && parsed.type !== "service_account") {
+        return null;
+      }
       return accountFromParts(
         parsed.project_id,
         parsed.client_email,

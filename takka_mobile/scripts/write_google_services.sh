@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Optional. Writes android/app/google-services.json from GOOGLE_SERVICES_JSON
-# (base64 of the Firebase file). If the secret is unset, the release build
+# (base64 of the Firebase file) or from GOOGLE_SERVICES_JSON_FILE (a path to the
+# file, for local builds; e.g. /workspace/takka-keys/google-services.json).
+# If neither is set, the release build
 # continues and FCM stays disabled. See docs/fcm-setup.md.
 set -euo pipefail
 
@@ -8,7 +10,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 MOBILE_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 OUT="$MOBILE_ROOT/android/app/google-services.json"
 
-if [[ -z "${GOOGLE_SERVICES_JSON:-}" ]]; then
+if [[ -z "${GOOGLE_SERVICES_JSON:-}" && -z "${GOOGLE_SERVICES_JSON_FILE:-}" ]]; then
   echo "::warning title=FCM disabled::GOOGLE_SERVICES_JSON is not set. The APK will build without Firebase. Push stays off until you add that secret."
   echo "WARNING: google-services.json is absent. Release APK will build with FCM disabled."
   exit 0
@@ -17,7 +19,13 @@ fi
 umask 077
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
-if ! printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 -d > "$tmp"; then
+if [[ -n "${GOOGLE_SERVICES_JSON_FILE:-}" ]]; then
+  if [[ ! -f "$GOOGLE_SERVICES_JSON_FILE" ]]; then
+    echo "::error::GOOGLE_SERVICES_JSON_FILE points to a missing file."
+    exit 1
+  fi
+  cp "$GOOGLE_SERVICES_JSON_FILE" "$tmp"
+elif ! printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 -d > "$tmp"; then
   echo "::error::GOOGLE_SERVICES_JSON is not valid base64."
   exit 1
 fi

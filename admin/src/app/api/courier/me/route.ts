@@ -57,6 +57,7 @@ export async function GET() {
       registered: false,
       signupEnabled: policy.courierSignupEnabled,
       codeRequired: policy.referralRequireCode,
+      vehicleTypes: policy.enabledVehicleTypes,
     });
   }
 
@@ -64,6 +65,7 @@ export async function GET() {
   return NextResponse.json({
     registered: true,
     signupEnabled: policy.courierSignupEnabled,
+    vehicleTypes: policy.enabledVehicleTypes,
     status: profile.status,
     rejectionReason: profile.rejectionReason,
     vehicleType: profile.vehicleType,

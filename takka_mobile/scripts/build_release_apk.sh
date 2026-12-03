@@ -51,6 +51,13 @@ fi
 
 python3 "$SCRIPT_DIR/check_dart_defines.py" "$DEFINES"
 
+# Firebase config is optional and never committed. Copy it in from
+# GOOGLE_SERVICES_JSON_FILE (path) or GOOGLE_SERVICES_JSON (base64) when set.
+if [[ ! -f "$MOBILE_ROOT/android/app/google-services.json" ]] \
+  && [[ -n "${GOOGLE_SERVICES_JSON_FILE:-}${GOOGLE_SERVICES_JSON:-}" ]]; then
+  bash "$SCRIPT_DIR/write_google_services.sh"
+fi
+
 VERSION_LINE=$(grep -E '^version:' pubspec.yaml | head -n 1 | awk '{print $2}')
 if [[ ! "$VERSION_LINE" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]]; then
   echo "pubspec.yaml version must look like 1.2.3+4 (found: ${VERSION_LINE:-empty})." >&2

@@ -79,6 +79,55 @@ async function notifyOrderParties(input: {
   );
 }
 
+/** Most couriers we push for one new job. The board itself still shows the job to everyone. */
+const MAX_COURIERS_TO_PUSH = 100;
+
+/**
+ * Pushes «توصيلة جديدة» to couriers who may take it (accepted, required photos
+ * approved). Only called while «سِكّة» is on. Best effort, never throws.
+ * Shows only the fee: the same information an open job shows on the board.
+ */
+async function notifyEligibleCouriersOfNewJob(deliveryFee: unknown) {
+  await safely(async () => {
+    const couriers = await db.courierProfile.findMany({
+      where: { status: CourierStatus.ACCEPTED },
+      select: {
+        userId: true,
+        status: true,
+        documents: {
+          select: { documentType: true, verificationStatus: true },
+        },
+      },
+      take: MAX_COURIERS_TO_PUSH,
+    });
+    const fee = `${deliveryFee ?? ""}`.trim();
+    const body = fee
+      ? `فيه توصيلة جديدة متاحة. أجرة التوصيل ${fee} ج. افتح لوحة التوصيلات.`
+      : "فيه توصيلة جديدة متاحة. افتح لوحة التوصيلات.";
+    await Promise.all(
+      couriers
+        .filter(
+          (courier) =>
+            courierReadiness({
+              status: courier.status,
+              documents: courier.documents,
+            }).canReceiveOrders,
+        )
+        .map((courier) =>
+          safely(() =>
+            createNotification({
+              userId: courier.userId,
+              type: NotificationType.SYSTEM,
+              title: "توصيلة جديدة",
+              body,
+              pushKind: "courier_job",
+            }),
+          ),
+        ),
+    );
+  });
+}
+
 /* ----------------------------- Kitchen side ----------------------------- */
 
 /**
@@ -158,6 +207,7 @@ export async function requestCourierForOrder(input: {
   }
 
   await safely(() => triggerSekkaJobsEvent("job:new", { jobId }));
+  await notifyEligibleCouriersOfNewJob(order.deliveryFee);
   await notifyOrderParties({
     orderId: order.id,
     customerId: order.customerId,
@@ -654,6 +704,11 @@ export async function adminCancelJob(input: {
   adminUserId: string;
   note: string;
 }): Promise<JobResult<null>> {
+  // Who holds it now (if anyone) so they hear about the cancellation.
+  const holder = await db.courierJob.findUnique({
+    where: { id: input.jobId },
+    select: { courier: { select: { userId: true } } },
+  });
   const updated = await db.courierJob.updateMany({
     where: {
       id: input.jobId,
@@ -669,6 +724,18 @@ export async function adminCancelJob(input: {
   });
   if (updated.count === 0) return fail(409, "BAD_STATE", "الطلب مش شغّال.");
   await safely(() => triggerSekkaJobsEvent("job:closed", { jobId: input.jobId }));
+  const holderUserId = holder?.courier?.userId;
+  if (holderUserId) {
+    await safely(() =>
+      createNotification({
+        userId: holderUserId,
+        type: NotificationType.SYSTEM,
+        title: "اتلغت التوصيلة",
+        body: "الإدارة لغت التوصيلة اللي كنت ماسكها. افتح لوحة التوصيلات.",
+        pushKind: "courier_job",
+      }),
+    );
+  }
   return { ok: true, value: null };
 }
 
