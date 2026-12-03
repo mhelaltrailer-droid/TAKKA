@@ -162,7 +162,7 @@ export function serializeDishOfTheDay(item: {
   };
 }
 
-type DealPriceParams = {
+export type DealPriceParams = {
   kitchenId: string;
   menuItemId: string;
   quantity: number;
@@ -170,6 +170,24 @@ type DealPriceParams = {
   isDishOfTheDay: boolean;
   dishOfTheDayPrice: Prisma.Decimal | null;
   dishOfTheDayQty: number | null;
+};
+
+/** Flash-offer fields needed to pick a deal without a per-line DB query. */
+export type LoadedFlashOffer = {
+  id: string;
+  kitchenId: string;
+  menuItemId: string;
+  offerPrice: Prisma.Decimal;
+  quantityLeft: number;
+  status: FlashOfferStatus;
+  endsAt: Date;
+};
+
+export type DealSelection = {
+  unitPrice: Prisma.Decimal;
+  dealType: "flash" | "dish_of_the_day" | null;
+  flashOfferId: string | null;
+  flashQuantityLeft: number | null;
 };
 
 function dishApplies(params: DealPriceParams) {
@@ -182,26 +200,23 @@ function dishApplies(params: DealPriceParams) {
 }
 
 /**
- * Same deal choice as order creation, without decrementing stock.
- * Quotes must use this so a preview cannot consume a flash or dish portion.
+ * Same deal choice as order creation, without decrementing stock and
+ * without hitting the database. Callers must expire stale offers once and
+ * load active offers before pricing a cart.
  */
-export async function selectDealUnitPrice(params: DealPriceParams): Promise<{
-  unitPrice: Prisma.Decimal;
-  dealType: "flash" | "dish_of_the_day" | null;
-  flashOfferId: string | null;
-  flashQuantityLeft: number | null;
-}> {
-  await expireStaleFlashOffers([params.kitchenId]);
-
-  const flash = await db.flashOffer.findFirst({
-    where: {
-      kitchenId: params.kitchenId,
-      menuItemId: params.menuItemId,
-      status: FlashOfferStatus.ACTIVE,
-      endsAt: { gt: new Date() },
-      quantityLeft: { gte: params.quantity },
-    },
-  });
+export function selectDealFromOffers(
+  params: DealPriceParams,
+  offers: readonly LoadedFlashOffer[],
+  now = new Date(),
+): DealSelection {
+  const flash = offers.find(
+    (offer) =>
+      offer.kitchenId === params.kitchenId &&
+      offer.menuItemId === params.menuItemId &&
+      offer.status === FlashOfferStatus.ACTIVE &&
+      offer.endsAt.getTime() > now.getTime() &&
+      offer.quantityLeft >= params.quantity,
+  );
 
   if (flash) {
     return {
@@ -227,6 +242,39 @@ export async function selectDealUnitPrice(params: DealPriceParams): Promise<{
     flashOfferId: null,
     flashQuantityLeft: null,
   };
+}
+
+/**
+ * Same deal choice as order creation, without decrementing stock.
+ * Quotes should prefer {@link selectDealFromOffers} after a single expire
+ * and a batched load; this helper remains for one-off lookups.
+ */
+export async function selectDealUnitPrice(
+  params: DealPriceParams,
+): Promise<DealSelection> {
+  await expireStaleFlashOffers([params.kitchenId]);
+
+  const offers = await db.flashOffer.findMany({
+    where: {
+      kitchenId: params.kitchenId,
+      menuItemId: params.menuItemId,
+      status: FlashOfferStatus.ACTIVE,
+      endsAt: { gt: new Date() },
+      quantityLeft: { gte: params.quantity },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      kitchenId: true,
+      menuItemId: true,
+      offerPrice: true,
+      quantityLeft: true,
+      status: true,
+      endsAt: true,
+    },
+  });
+
+  return selectDealFromOffers(params, offers);
 }
 
 async function takeDishOfTheDay(params: DealPriceParams): Promise<{
@@ -270,15 +318,17 @@ async function takeDishOfTheDay(params: DealPriceParams): Promise<{
 }
 
 /**
- * Resolve unit price for an order line: flash offer > dish of the day > regular.
- * Mutates quantity on flash offer / dish of the day when applicable.
+ * Decrement flash or dish-of-the-day stock for an already-chosen deal.
+ * Does not expire or re-query offers; the quote path expires once and
+ * prices in memory, then passes that selection here on commit.
  */
-export async function resolveDealUnitPrice(params: DealPriceParams): Promise<{
+export async function claimDealUnitPrice(
+  params: DealPriceParams,
+  selected: DealSelection,
+): Promise<{
   unitPrice: Prisma.Decimal;
   dealType: "flash" | "dish_of_the_day" | null;
 }> {
-  const selected = await selectDealUnitPrice(params);
-
   if (selected.dealType === "flash" && selected.flashOfferId) {
     const updated = await db.flashOffer.updateMany({
       where: {
@@ -312,4 +362,16 @@ export async function resolveDealUnitPrice(params: DealPriceParams): Promise<{
 
   const dish = await takeDishOfTheDay(params);
   return dish ?? { unitPrice: params.regularUnitPrice, dealType: null };
+}
+
+/**
+ * Resolve unit price for an order line: flash offer > dish of the day > regular.
+ * Mutates quantity on flash offer / dish of the day when applicable.
+ */
+export async function resolveDealUnitPrice(params: DealPriceParams): Promise<{
+  unitPrice: Prisma.Decimal;
+  dealType: "flash" | "dish_of_the_day" | null;
+}> {
+  const selected = await selectDealUnitPrice(params);
+  return claimDealUnitPrice(params, selected);
 }

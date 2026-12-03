@@ -369,14 +369,13 @@ Target **public launch: Tuesday 29 Dec 2026**. Move quickly but do not skip Play
 
 Owner decisions still open: save the keystore backup from WhatsApp self-chat into a private Drive folder; choose the domain and whether the payment card works after the 18 Nov decline; open the Play account this week and on which email; name the 12 testers.
 
-## 7.9 Checkout quote N+1 (pending approval)
+## 7.9 Checkout quote N+1 (3 Dec 2026, unmerged)
 
-A read-only audit of `d82bfd7` found one real N+1 on a hot path. **No fix PR has been opened. Do not start it without a usage estimate (about 1–2% of weekly usage) and owner approval.**
+A read-only audit of `d82bfd7` found one real N+1 on a hot path: `priceLine` awaited `selectDealUnitPrice` for each unsized cart line, and each call re-ran `expireStaleFlashOffers` (two `updateMany`) plus a `flashOffer.findFirst`. Owner approved a small fix PR on 3 Dec 2026 (about 1–2% weekly usage). **The PR is open and not merged.**
 
-- **Where:** `priceLine` in `admin/src/lib/checkout-quote.ts` (~240, loop ~515) awaits `selectDealUnitPrice` in `admin/src/lib/deals.ts` (188–221) for each unsized cart line.
+- **What landed in this PR:** `expireStaleFlashOffers` runs once per quote, then all requested dishes (with flash-offer price and stock fields) load in one `findMany`. `selectDealFromOffers` and `priceLine` are in-memory and keep the same deal priority and prices (flash > dish of the day > regular). On order create, `claimDealUnitPrice` decrements stock using that already-chosen selection (per-line writes only; no per-line expire or re-query). No schema change.
+- **Suspended / disabled kitchens:** still use existing fields (`suspendedAt`, `approvalStatus`, `availabilityStatus`). `evaluateKitchenForCheckout` (and therefore both `POST /api/checkout/quote` and `POST /api/orders`) refuses a kitchen that is unapproved, rejected, suspended, busy, or closed. A suspended kitchen is still shown as busy to the customer, as before. Existing browse filters were left unchanged (suspended kitchens can still appear in the feed as busy).
 - **Endpoints:** `POST /api/checkout/quote` and `POST /api/orders`.
-- **Why:** each line re-runs `expireStaleFlashOffers` (two `updateMany`) plus a `flashOffer.findFirst`. A 6-item cart is roughly 20–25 queries, mostly repeated flash-offer writes.
-- **Intended fix (not started):** expire stale offers once, include offer price/stock fields on the existing menu-item load, and price lines in memory. Keep per-line writes on the commit path only, or batch them. No schema change. Small PR (`checkout-quote.ts` + `deals.ts`, maybe a unit test).
 - Local audit notes (not in this repo): `/workspace/takka/n1-audit.md`.
 
 ## 7.10 Courier role and «سِكّة» (DECIDED 2026-12-01; renamed 2026-12-02)
@@ -482,7 +481,7 @@ Do not start the heavy build items without the owner. Warn before any high-usage
 9. Still open product questions: commission vs subscription, cancellation / deposit **refund** policy, hygiene requirements before activating a kitchen. Taking a deposit is not itself a conflict with the 22 Nov 2026 notes: Takka already stores `DepositProof` deposits, and «cash outside the app» in those notes means delivery/courier money only (`docs/replica/summary.md`).
 10. Gmail 2-Step Verification / App Password for join-kitchen alert email was still locked as of 2026-11-16; do not assume SMTP is live.
 11. Firebase project registration for `com.takka.app`, `google-services.json`, and `FIREBASE_SERVICE_ACCOUNT_JSON` on Render. FCM scaffolding is already in APK 1.0.1. The upload keystore and its SHA fingerprints now exist (§7.7). Approved in principle with the kitchen alert, but **still postponed** until the domain is bought and the Gradle signing-config PR is approved, then register the SHA fingerprints in Firebase (see §8.2). See `docs/fcm-setup.md` and `docs/release-apk.md`.
-12. **Checkout quote N+1 fix** — pending owner approval (about 1–2% weekly usage). See §7.9. Do not start without approval.
+12. **Checkout quote N+1 fix** — PR opened 3 Dec 2026, awaiting merge approval. See §7.9.
 
 ---
 
@@ -652,7 +651,7 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Mobile builds and street label (PRs #17–#19): §7.5
 - Release upload keystore (1 Dec 2026): §7.7
 - Launch roadmap and budget (target 29 Dec 2026): §7.8
-- Checkout quote N+1 (pending approval): §7.9
+- Checkout quote N+1 (PR opened 3 Dec 2026, unmerged): §7.9
 - Courier role and «سِكّة» (renamed 2 Dec 2026 from «وصّلّي حاجة»): §7.10 and `docs/wasselli-7aga-spec.md`
 - Competitor screenshots analysis, Tablya (2 Dec 2026, ideas ranked, quick wins, clean-room note): `docs/competitor-screens-analysis.md`
 - WhatsApp AI support agent (2 Dec 2026, post-launch plan): `docs/whatsapp-ai-agent-spec.md`
