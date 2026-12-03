@@ -9,7 +9,9 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { foodSafetyPledgeState } from "@/lib/food-safety-pledge";
 import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
+import { getSekkaPolicy } from "@/lib/sekka-policy";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
 import { districtSortOrder } from "@/lib/district-order";
 import { assertObourLocation } from "@/lib/districts";
@@ -82,6 +84,10 @@ export async function GET() {
         })),
       },
       idGate,
+      foodSafetyPledge: foodSafetyPledgeState(
+        await getSekkaPolicy(),
+        kitchen,
+      ),
     });
   } catch (error) {
     const message =

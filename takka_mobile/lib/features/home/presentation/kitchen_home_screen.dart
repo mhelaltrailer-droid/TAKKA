@@ -16,8 +16,10 @@ import '../../../core/ui/confirm_destructive.dart';
 import '../../../core/ui/friendly_error.dart';
 import '../../account/presentation/kitchen_account_screen.dart';
 import '../../auth/data/mobile_me_service.dart';
+import '../../kitchen_management/data/food_safety_pledge.dart';
 import '../../kitchen_management/data/kitchen_id_gate.dart';
 import '../../kitchen_management/data/kitchen_management_service.dart';
+import '../../kitchen_management/presentation/food_safety_pledge_card.dart';
 import '../../kitchen_management/presentation/kitchen_id_gate_banner.dart';
 import '../../kitchen_management/presentation/kitchen_menu_management_screen.dart';
 import '../../kitchen_management/presentation/kitchen_onboarding_screen.dart';
@@ -46,6 +48,8 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
   final _meService = const MobileMeService();
   KitchenProfileData? _profile;
   KitchenIdGate? _idGate;
+  FoodSafetyPledge? _pledge;
+  bool _pledgeBusy = false;
   bool _profileLoading = true;
   bool _availabilityBusy = false;
   bool _ackBusy = false;
@@ -116,6 +120,33 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
     } catch (_) {}
   }
 
+  Future<void> _acceptPledge() async {
+    final pledge = _pledge;
+    if (pledge == null || _pledgeBusy) return;
+    setState(() => _pledgeBusy = true);
+    try {
+      final authState = ClerkAuth.of(context, listen: false);
+      final token = await authState.sessionToken();
+      await _service.acceptFoodSafetyPledge(
+        sessionToken: token.jwt,
+        version: pledge.version,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تمام، اتسجلت موافقتك على التعهد.')),
+      );
+      await _refreshProfile();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyErrorMessage(error))),
+      );
+      await _refreshProfile();
+    } finally {
+      if (mounted) setState(() => _pledgeBusy = false);
+    }
+  }
+
   Future<void> _refreshProfile() async {
     setState(() => _profileLoading = true);
     try {
@@ -129,6 +160,7 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
       setState(() {
         _profile = profile;
         _idGate = loaded.idGate;
+        _pledge = loaded.pledge;
         _profileLoading = false;
       });
       await _maybePromptSuspension();
@@ -389,6 +421,14 @@ class _KitchenHomeScreenState extends State<KitchenHomeScreen> {
                   );
                   await _refreshProfile();
                 },
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (approved && _pledge?.showCard == true) ...[
+              FoodSafetyPledgeCard(
+                pledge: _pledge!,
+                busy: _pledgeBusy,
+                onAccept: _acceptPledge,
               ),
               const SizedBox(height: 16),
             ],

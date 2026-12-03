@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { toCustomerCourierView } from "@/lib/courier-jobs";
 import { db } from "@/lib/db";
 import { sweepOverdueKitchenOrders } from "@/lib/kitchen-acceptance-sweep";
+import { customerDepositPayment } from "@/lib/deposit-payment";
 import { canCustomerSeeKitchenPhone } from "@/lib/kitchen-contact";
 
 export async function GET(
@@ -27,6 +28,16 @@ export async function GET(
             kitchenName: true,
             slug: true,
             phoneNumber: true,
+            paymentMethods: {
+              where: { isActive: true },
+              select: {
+                accountName: true,
+                accountNumberOrHandle: true,
+                paymentLink: true,
+                isActive: true,
+              },
+              take: 1,
+            },
           },
         },
         customerAddress: {
@@ -78,6 +89,7 @@ export async function GET(
     });
 
     const { courierJob, ...orderFields } = order;
+    const { paymentMethods, ...kitchenFields } = order.kitchen;
 
     return NextResponse.json({
       order: {
@@ -86,11 +98,16 @@ export async function GET(
         // 4-digit delivery code the customer gives at handover.
         courierDelivery: toCustomerCourierView(courierJob, order.status),
         kitchen: {
-          id: order.kitchen.id,
-          kitchenName: order.kitchen.kitchenName,
-          slug: order.kitchen.slug,
-          phoneNumber: revealPhone ? order.kitchen.phoneNumber : null,
+          id: kitchenFields.id,
+          kitchenName: kitchenFields.kitchenName,
+          slug: kitchenFields.slug,
+          phoneNumber: revealPhone ? kitchenFields.phoneNumber : null,
         },
+        // InstaPay details for the deposit; only while the order awaits a deposit.
+        depositPayment: customerDepositPayment(
+          order.status,
+          paymentMethods[0] ?? null,
+        ),
       },
     });
   } catch (error) {

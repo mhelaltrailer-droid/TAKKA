@@ -8,6 +8,11 @@ import { NextResponse } from "next/server";
 
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import {
+  FOOD_SAFETY_PLEDGE_REQUIRED_MESSAGE,
+  foodSafetyPledgeState,
+} from "@/lib/food-safety-pledge";
+import { getSekkaPolicy } from "@/lib/sekka-policy";
 import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { createNotification } from "@/lib/notifications";
 import { triggerOrderEvent } from "@/lib/pusher";
@@ -27,6 +32,8 @@ export async function POST(
       },
       select: {
         id: true,
+        foodSafetyPledgeAcceptedAt: true,
+        foodSafetyPledgeVersion: true,
       },
     });
 
@@ -60,6 +67,14 @@ export async function POST(
     if (idGate.state === "blocked") {
       return NextResponse.json(
         { error: idGate.message, code: "KITCHEN_ID_REQUIRED" },
+        { status: 403 },
+      );
+    }
+
+    const pledge = foodSafetyPledgeState(await getSekkaPolicy(), kitchen);
+    if (pledge.blocksOrders) {
+      return NextResponse.json(
+        { error: FOOD_SAFETY_PLEDGE_REQUIRED_MESSAGE, code: "FOOD_SAFETY_PLEDGE_REQUIRED" },
         { status: 403 },
       );
     }

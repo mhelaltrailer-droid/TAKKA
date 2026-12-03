@@ -14,6 +14,11 @@ import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth";
 import { kitchenManualStatusBlocked } from "@/lib/courier-job-rules";
 import { db } from "@/lib/db";
+import {
+  FOOD_SAFETY_PLEDGE_REQUIRED_MESSAGE,
+  foodSafetyPledgeState,
+} from "@/lib/food-safety-pledge";
+import { getSekkaPolicy } from "@/lib/sekka-policy";
 import { getKitchenIdGate } from "@/lib/kitchen-id-gate";
 import { normalizeRejectReason } from "@/lib/kitchen-response";
 import { createNotification } from "@/lib/notifications";
@@ -77,6 +82,22 @@ export async function acceptOrder(formData: FormData) {
   const idGate = await getKitchenIdGate(order.kitchenId);
   if (idGate.state === "blocked") {
     throw new Error(idGate.message ?? "لازم ترفع صورة البطاقة الأول.");
+  }
+
+  const pledgeKitchen = await db.kitchen.findUnique({
+    where: { id: order.kitchenId },
+    select: {
+      foodSafetyPledgeAcceptedAt: true,
+      foodSafetyPledgeVersion: true,
+    },
+  });
+  if (
+    pledgeKitchen &&
+    foodSafetyPledgeState(await getSekkaPolicy(), pledgeKitchen).blocksOrders
+  ) {
+    throw new Error(
+      `${FOOD_SAFETY_PLEDGE_REQUIRED_MESSAGE} (من تطبيق تكّة، صفحة المطبخ)`,
+    );
   }
 
   if (order.status !== OrderStatus.PENDING_KITCHEN_APPROVAL) {

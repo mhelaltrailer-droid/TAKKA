@@ -8,6 +8,7 @@ import '../../../core/validation/phone.dart';
 import '../../home/data/customer_discovery_service.dart';
 import '../../orders/presentation/order_tracking_screen.dart';
 import '../data/cart_store.dart';
+import '../data/checkout_idempotency.dart';
 import '../data/order_service.dart';
 import 'addresses_screen.dart';
 import 'delivery_location_picker_screen.dart';
@@ -22,6 +23,7 @@ class CartScreen extends StatefulWidget {
 class _CartScreenState extends State<CartScreen> {
   final _cart = CartStore.instance;
   final _orderService = const OrderService();
+  final _checkoutIdempotency = CheckoutIdempotency();
   final _discoveryService = const CustomerDiscoveryService();
   final _notesController = TextEditingController();
   final _contactPhoneController = TextEditingController();
@@ -758,7 +760,23 @@ class _CartScreenState extends State<CartScreen> {
         return;
       }
 
+      final idempotencyKey = _checkoutIdempotency.keyFor(
+        checkoutFingerprint(
+          kitchenId: _cart.kitchenId!,
+          deliveryType: _deliveryType,
+          customerAddressId:
+              _deliveryType == 'delivery' ? _selectedAddressId : null,
+          customerNotes: _notesController.text,
+          customerContactPhone: altPhone,
+          deliveryLatitude:
+              _deliveryType == 'delivery' ? _deliveryCoords?.latitude : null,
+          deliveryLongitude:
+              _deliveryType == 'delivery' ? _deliveryCoords?.longitude : null,
+          items: _cart.items,
+        ),
+      );
       final result = await _orderService.createOrder(
+        idempotencyKey: idempotencyKey,
         sessionToken: token.jwt,
         kitchenId: _cart.kitchenId!,
         deliveryType: _deliveryType,
@@ -776,6 +794,7 @@ class _CartScreenState extends State<CartScreen> {
         items: _cart.items,
       );
 
+      _checkoutIdempotency.complete();
       _cart.clear();
 
       if (!mounted) {

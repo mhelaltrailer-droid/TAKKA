@@ -111,12 +111,15 @@ class OrderService {
     double? deliveryLatitude,
     double? deliveryLongitude,
     required List<CartItem> items,
+    String? idempotencyKey,
   }) async {
     final response = await http.post(
       _buildUri('/api/orders'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $sessionToken',
+        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          'Idempotency-Key': idempotencyKey,
       },
       body: jsonEncode({
         'kitchenId': kitchenId,
@@ -304,6 +307,31 @@ class OrderService {
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Failed to accept kitchen order: ${response.body}');
+    }
+  }
+
+  /// «بلّغ تكّة»: the kitchen logs a report about one of its orders.
+  Future<void> logKitchenReport({
+    required String sessionToken,
+    required String orderId,
+    required String type,
+    String? note,
+  }) async {
+    final response = await _send(http.post(
+      _buildUri('/api/kitchen/orders/$orderId/issues'),
+      headers: {
+        'Authorization': 'Bearer $sessionToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'type': type,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      }),
+    ));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        _errorText(_decodeMap(response.body), 'تعذر تسجيل البلاغ.'),
+      );
     }
   }
 
@@ -808,6 +836,7 @@ class CustomerOrderDetails {
     required this.completedAt,
     required this.cancelCustomerMessage,
     this.courierDelivery,
+    this.depositPayment,
   });
 
   factory CustomerOrderDetails.fromJson(Map<String, dynamic> json) {
@@ -849,8 +878,12 @@ class CustomerOrderDetails {
       completedAt: _parseDate(json['completedAt']),
       cancelCustomerMessage: json['cancelCustomerMessage']?.toString(),
       courierDelivery: CustomerCourierDelivery.fromJson(json['courierDelivery']),
+      depositPayment: DepositPaymentInfo.fromJson(json['depositPayment']),
     );
   }
+
+  /// The kitchen's InstaPay details, sent only while a deposit is due.
+  final DepositPaymentInfo? depositPayment;
 
   /// «سِكّة» courier for this order (code, courier name/phone), if any.
   final CustomerCourierDelivery? courierDelivery;
@@ -1188,4 +1221,33 @@ DateTime? _parseDate(Object? value) {
     return null;
   }
   return DateTime.tryParse(raw);
+}
+
+/// Where to send the deposit: the kitchen's InstaPay handle and/or link.
+class DepositPaymentInfo {
+  const DepositPaymentInfo({
+    this.accountName,
+    this.instapayHandle,
+    this.instapayLink,
+  });
+
+  static DepositPaymentInfo? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    String? clean(Object? value) {
+      final text = value?.toString().trim() ?? '';
+      return text.isEmpty ? null : text;
+    }
+
+    final info = DepositPaymentInfo(
+      accountName: clean(raw['accountName']),
+      instapayHandle: clean(raw['instapayHandle']),
+      instapayLink: clean(raw['instapayLink']),
+    );
+    if (info.instapayHandle == null && info.instapayLink == null) return null;
+    return info;
+  }
+
+  final String? accountName;
+  final String? instapayHandle;
+  final String? instapayLink;
 }

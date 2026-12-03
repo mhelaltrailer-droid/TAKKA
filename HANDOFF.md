@@ -395,6 +395,8 @@ Decided 1 Dec 2026:
   - Realtime: `order-<id>` `courier:updated`; public `sekka-jobs` channel `job:new`/`job:closed` (job id only). No polling.
   - Not built yet: customer-side choice of «سِكّة» at checkout (today the kitchen decides per order), courier live location, courier earnings/commission, errands (مشاوير). The delivery fee is still the one the kitchen sets when accepting the order.
 
+Merged 2 Dec 2026: delivery flow server/admin PR #32 (`f781aa4`) and Flutter PR #33 (`c13577f`). Tests on `main` after the merge: admin 189/189, Flutter 50/50.
+
 Decided 2 Dec 2026:
 
 - **Courier mobile OTP is required for «سِكّة».** A courier must verify their mobile number with an OTP before they can work. This is an extra step after sign-in, not a replacement for it.
@@ -426,7 +428,21 @@ In-process memory limits on the single Render instance (no Neon writes for count
 - **Order create:** 8 per 10 min per user, 20 per 10 min per IP; max 5 unconfirmed orders per customer (`PENDING_KITCHEN_APPROVAL`, `ACCEPTED_AWAITING_DEPOSIT`, `DEPOSIT_PROOF_SUBMITTED`); same order is replayed for 2 min when the client sends `Idempotency-Key` / `clientRequestId` or resubmits the same cart.
 - **Checkout quote:** 40/min per user. **Chat:** 20 messages/min per user, 2000 characters max. **Uploads** (web + mobile, direct + presign): 30 per 10 min per user, 60 per 10 min per IP. **Kitchen view tracking:** 40/min per IP. **Issue reports:** 10/hour per user.
 - **Email verification:** order create is refused only when Clerk explicitly marks the primary email unverified/expired/failed; missing data is not treated as failure.
-- **Not yet:** these caps are code constants, **not admin-editable yet** (needs an additive settings row — follow-up). Flutter does not send `Idempotency-Key` yet (follow-up after the courier screens). Sign-up floods stay with Clerk: turn on CAPTCHA / Attack Protection in the Clerk dashboard.
+- **Not yet:** these caps are code constants, **not admin-editable yet** (needs an additive settings row — follow-up). Flutter sends `Idempotency-Key` on order creation since the Tablya-improvements PR (§7.13). Sign-up floods stay with Clerk: turn on CAPTCHA / Attack Protection in the Clerk dashboard.
+
+## 7.13 Tablya-inspired improvements (2 Dec 2026, one PR)
+
+Source: `docs/competitor-screens-analysis.md` (own wording; no Tablya text or branding).
+
+1. **Deposit screen shows how to pay.** `GET /api/orders/:id` returns `depositPayment` (`accountName`, `instapayHandle`, `instapayLink`) **only** while the order is `ACCEPTED_AWAITING_DEPOSIT` or `DEPOSIT_PROOF_SUBMITTED` (pure helper `lib/deposit-payment.ts`). The customer screen shows the exact `Order.depositAmount` (kitchen-set, ≤40% logic untouched), copy buttons for the amount/handle/link, and an open-link button. If the kitchen has no InstaPay data it says so and points to chat/phone. The raw proof-URL field and the upload flow are unchanged.
+2. **Allergen hint:** helper text under the dish description. No schema field (a structured allergen field is a later option).
+3. **«بلّغ تكّة» in the kitchen app:** every order card has a report button -> `POST /api/kitchen/orders/:id/issues` (same `OrderIssue` table and the same `issueUserLimiter` 10/hour as customer complaints), then WhatsApp opens with a ready message (the user taps send; nothing is sent automatically). Four new additive enum values `KITCHEN_SAFETY`, `KITCHEN_SUSPECT_ORDER`, `KITCHEN_DELAY`, `KITCHEN_OTHER`: they show in the admin issues list as «بلاغ من المطبخ: …» and are **excluded from the kitchen's own performance issue counts** (`lib/kitchen-performance-report.ts`). The customer endpoint rejects them.
+4. **Lite food-safety pledge:** `Kitchen.foodSafetyPledgeAcceptedAt` / `foodSafetyPledgeVersion` (nullable). Admin-editable in `SekkaPolicy` (`/dashboard/admin/sekka-policy`): `foodSafetyPledgeRequired` (default **off**), `foodSafetyPledgeVersion` (default 1; raise it to ask everyone again) and `foodSafetyPledgeText` (empty = built-in default wording in `lib/food-safety-pledge.ts`). `GET /api/kitchen/profile` returns `foodSafetyPledge`; `POST /api/kitchen/pledge {version}` records acceptance. While off, the kitchen home shows an amber optional card; when the admin turns it on, kitchens that have not accepted the current version cannot accept new orders (API + web action, code `FOOD_SAFETY_PLEDGE_REQUIRED`). Admin sees acceptance date/version on the kitchen detail page.
+5. **Idempotency-Key from Flutter:** `createOrder` sends `Idempotency-Key`. One key per checkout attempt (`checkout_idempotency.dart`): reused on retry/double tap, replaced when the cart/address/notes change or after success.
+
+Also fixed: the admin «إعدادات سِكّة» form now saves the 3 delivery numbers added in PR #32 (the server action was not forwarding them, so saving failed validation).
+
+Schema (additive, defaults, safe with `prisma db push` on deploy): 2 nullable `Kitchen` columns, 3 `SekkaPolicy` columns with defaults, 4 `OrderIssueType` enum values.
 
 ## 8. Next steps
 
