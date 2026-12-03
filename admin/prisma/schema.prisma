@@ -869,6 +869,23 @@ model CourierDocument {
   @@index([courierId])
 }
 
+/// Someone who asked to be told when «سِكّة» opens courier signup. Filled from the app
+/// (no account needed) while courierSignupEnabled is off. Listed at /dashboard/admin/couriers/interest.
+model CourierInterest {
+  id          String   @id @default(cuid())
+  name        String
+  /// Normalized Egyptian mobile (01XXXXXXXXX). Unique, so a repeat submit never makes a second row.
+  phone       String   @unique
+  /// One of the courier vehicle ids (motorcycle, bicycle, walking, car).
+  vehicleType String
+  area        String?
+  createdAt   DateTime @default(now())
+  /// Set by the admin once someone called them.
+  contacted   Boolean  @default(false)
+
+  @@index([createdAt])
+}
+
 /// Singleton row id = "default". Edited at /dashboard/admin/sekka-policy.
 /// Columns have no schema defaults on purpose: the app seeds the row from
 /// sekka-policy-rules.ts on first read and the admin dashboard is the source of truth after that.

@@ -66,3 +66,15 @@ export function clientIpFromRequest(request: Request): string {
   if (realIp) return realIp.slice(0, 64);
   return "unknown";
 }
+
+/** Courier «سيب رقمك»: 8 posts / hour from one IP. */
+export const courierInterestIpLimiter = createMemoryRateLimiter({
+  limit: 8,
+  windowMs: 60 * 60 * 1000,
+});
+
+/** Courier «سيب رقمك»: 3 posts / hour for the same phone. */
+export const courierInterestPhoneLimiter = createMemoryRateLimiter({
+  limit: 3,
+  windowMs: 60 * 60 * 1000,
+});

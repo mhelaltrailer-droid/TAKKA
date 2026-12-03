@@ -5,6 +5,7 @@ const NAV = [
   { href: "/dashboard/admin/couriers/jobs", label: "توصيلات سِكّة" },
   { href: "/dashboard/admin/couriers/codes", label: "أكواد الإحالة" },
   { href: "/dashboard/admin/couriers/tree", label: "شجرة الشبكة" },
+  { href: "/dashboard/admin/couriers/interest", label: "عايزين يشتغلوا مناديب" },
   { href: "/dashboard/admin/sekka-policy", label: "إعدادات سِكّة والتحقق" },
   { href: "/dashboard/admin", label: "لوحة الإدارة" },
 ];
