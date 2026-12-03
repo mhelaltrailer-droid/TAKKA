@@ -481,6 +481,15 @@ The scaffolding from PR #2 already existed (token endpoint, `DevicePushToken`, `
 - **Owner steps:** on the Render service `takka-app` set `TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON` (the full service-account JSON; never in chat or git) and redeploy. Install an APK built with the Firebase file; tokens register after sign-in (Android 13+ asks for notification permission).
 - **Not yet verified on a real phone/server:** end-to-end delivery. A local check only confirmed the service account can obtain a Google OAuth token. No push was sent.
 
+## 7.16 Guest-first start, role picker and «سيب رقمك» for couriers (3 Dec 2026, owner approved, PRs #39 and #40, unmerged)
+
+Owner decisions: the app opens as a **guest on the customer UI** with no questions; courier signup stays **closed** but «مندوب سِكّة» is a visible card that collects interest instead.
+
+- **#39 (admin/API, merge first):** additive table `CourierInterest` (`name`, `phone` unique normalized, `vehicleType`, `area?`, `createdAt`, `contacted`). Public `POST /api/mobile/courier-interest` (validation, vehicle must be an admin-enabled type, rate limit 8/h per IP and 3/h per phone, honeypot, same success for a repeated phone) and public `GET /api/mobile/courier-policy` (`courierSignupEnabled`, `enabledVehicleTypes` + labels only). Admin page `/dashboard/admin/couriers/interest` («عايزين يشتغلوا مناديب»: list, counts, «اتكلّمنا معاه» toggle), linked from the couriers nav and the main admin page. Both public values remain edited at `/dashboard/admin/sekka-policy`.
+- **#40 (Flutter, needs #39 deployed):** first open goes straight to `GuestBrowseShell` (`AuthFlowScreen` removed). The delivery header says «اختار الحي» and opens the admin-defined district picker once when GPS is outside Obour, denied or unclear; outside Obour it shows «لسه مش بنوصل لمنطقتك» and browsing stays open. Guest home has a welcome card with «تسجيل دخول» and «إنشاء حساب» side by side; the guest «register first» prompt has the same two buttons. Either one opens «هتستخدم تكّة إزاي؟» (عميل / مطبخ / مندوب سِكّة, «تقدر تغيّر اختيارك في أي وقت») and then Clerk sign-in or sign-up; the role is saved afterwards through the existing pending-role path and `/api/mobile/role`. The courier card shows «سِكّة جاية قريب 🛵» (name, Egyptian mobile, admin-enabled vehicle types, «سجّلني») while signup is closed, and goes to sign-in/up and then the existing courier hub when it is open. Courier accounts are customer accounts.
+- **Owner steps:** merge #39, wait for Render to redeploy (`prisma db push` adds the table, no new env vars), then merge #40 and build a new APK. No APK has been built from these PRs yet.
+- **Not verified on a real phone:** the first-open location prompt, the auto-opened picker, and the full sign-up path after the role picker (covered by unit/widget tests only).
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.

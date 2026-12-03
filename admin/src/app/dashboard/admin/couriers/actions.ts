@@ -486,3 +486,26 @@ export async function cancelJob(formData: FormData) {
   revalidatePath(JOBS_PAGE);
   redirect(JOBS_PAGE);
 }
+
+const INTEREST_PAGE = "/dashboard/admin/couriers/interest";
+
+/** Marks a «عايزين يشتغلوا مناديب» person as called (or not). */
+export async function setCourierInterestContacted(formData: FormData) {
+  const admin = await requireRole(["admin"]);
+  const id = field(formData, "id");
+  const contacted = field(formData, "contacted") === "true";
+  if (!id) back(INTEREST_PAGE, "الطلب مش موجود.");
+  const result = await db.courierInterest.updateMany({
+    where: { id },
+    data: { contacted },
+  });
+  if (result.count === 0) back(INTEREST_PAGE, "الطلب مش موجود.");
+  await logAction(
+    admin.appUserId,
+    "courier_interest",
+    id,
+    contacted ? "COURIER_INTEREST_CONTACTED" : "COURIER_INTEREST_UNCONTACTED",
+  );
+  revalidatePath(INTEREST_PAGE);
+  redirect(INTEREST_PAGE);
+}

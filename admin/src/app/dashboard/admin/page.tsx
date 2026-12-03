@@ -76,6 +76,12 @@ export default async function AdminOperationsPage() {
               المناديب (سِكّة)
             </Link>
             <Link
+              href="/dashboard/admin/couriers/interest"
+              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium"
+            >
+              عايزين يشتغلوا مناديب
+            </Link>
+            <Link
               href="/dashboard/admin/image-settings"
               className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium"
             >
