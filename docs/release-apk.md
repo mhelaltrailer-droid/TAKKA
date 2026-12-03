@@ -74,7 +74,7 @@ keyAlias=takka
 storeFile=C:/full/path/to/takka-release.jks
 ```
 
-`storeFile` may be absolute, or relative to `takka_mobile/android/`. Env vars `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` override the file when they are set (that is what CI uses).
+`storeFile` may be absolute, or relative to `takka_mobile/android/`. Env vars `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` override the file when they are set (that is what CI uses). The same values are also accepted under the `TAKKA_*` names used on Jojo's box: `TAKKA_KEYSTORE_PATH` (or `TAKKA_KEYSTORE_FILE`), `TAKKA_KEYSTORE_PASSWORD`, `TAKKA_KEY_ALIAS`, and optional `TAKKA_KEY_PASSWORD` (defaults to the store password). The Play upload keystore lives only on the box at `/workspace/takka-keys/takka-upload.jks`, alias `takka-upload`. Never commit the `.jks` or `key.properties`.
 
 SHA-256 of the release cert (add this in Clerk):
 
@@ -258,7 +258,7 @@ keyAlias=takka
 storeFile=C:/full/path/to/takka-release.jks
 ```
 
-المسار يا مطلق يا نسبي من `takka_mobile/android/`. متغيرات البيئة `KEYSTORE_BASE64` و `KEYSTORE_PASSWORD` و `KEY_ALIAS` و `KEY_PASSWORD` بتغلب الملف لو موجودة (كده CI بيشتغل).
+المسار يا مطلق يا نسبي من `takka_mobile/android/`. متغيرات البيئة `KEYSTORE_BASE64` و `KEYSTORE_PASSWORD` و `KEY_ALIAS` و `KEY_PASSWORD` بتغلب الملف لو موجودة (كده CI بيشتغل). ونفس القيم مقبولة بأسماء `TAKKA_*` على جهاز جو جو: `TAKKA_KEYSTORE_PATH` (أو `TAKKA_KEYSTORE_FILE`) و `TAKKA_KEYSTORE_PASSWORD` و `TAKKA_KEY_ALIAS`، واختياريًا `TAKKA_KEY_PASSWORD` (لو مش موجودة بتستخدم كلمة سر المخزن). مفتاح الرفع على بلاي موجود على الصندوق فقط في `/workspace/takka-keys/takka-upload.jks`، والـ alias هو `takka-upload`. مترفعش الـ `.jks` ولا `key.properties` على git.
 
 بصمة SHA-256 لمفتاح الإصدار (تحطها في Clerk):
 
