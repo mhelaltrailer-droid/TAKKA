@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 
 import { requireRole } from "@/lib/auth";
 import { createSeedCode, ensureCourierCode } from "@/lib/courier-codes";
+import { COURIER_VEHICLE_TYPES } from "@/lib/courier-vehicles";
 import {
   BRANCH_FROZEN_FLAG,
   branchPrefix,
@@ -390,6 +391,9 @@ export async function updateSekkaPolicy(formData: FormData) {
     kitchenIdEnforcementEnabled:
       formData.get("kitchenIdEnforcementEnabled") === "on",
     foodSafetyPledgeRequired: formData.get("foodSafetyPledgeRequired") === "on",
+    enabledVehicleTypes: COURIER_VEHICLE_TYPES.filter(
+      (type) => formData.get(`vehicle_${type}`) === "on",
+    ),
     referralDefaultMaxUses: get("referralDefaultMaxUses"),
     referralMaxSignupsPerHour: get("referralMaxSignupsPerHour"),
     referralCodeUnlockJobs: get("referralCodeUnlockJobs"),

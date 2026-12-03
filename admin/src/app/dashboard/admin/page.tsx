@@ -82,6 +82,12 @@ export default async function AdminOperationsPage() {
               إعدادات الصور
             </Link>
             <Link
+              href="/dashboard/admin/push-settings"
+              className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium"
+            >
+              إشعارات الموبايل
+            </Link>
+            <Link
               href="/dashboard/admin/discovery-cache"
               className="inline-flex items-center gap-2 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium"
             >

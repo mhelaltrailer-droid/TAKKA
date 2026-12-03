@@ -37,6 +37,7 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
       MaterialPageRoute<void>(
         builder: (signupContext) => CourierSignupScreen(
           codeRequired: me.codeRequired,
+          vehicleTypes: me.vehicleTypes,
           onRegistered: () => Navigator.of(signupContext).pop(),
         ),
       ),
@@ -74,9 +75,7 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError || snapshot.data == null) {
-              return ListView(
-                children: [TakkaErrorRetry(onRetry: _reload)],
-              );
+              return ListView(children: [TakkaErrorRetry(onRetry: _reload)]);
             }
             final me = snapshot.data!;
             return RefreshIndicator(
@@ -149,7 +148,8 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
             title: 'مبروك، اتقبلت كمندوب',
             body: me.canReceiveOrders
                 ? 'حسابك جاهز لاستلام الطلبات أول ما الخدمة تفتح.'
-                : (me.blockedReason ?? 'كمّل صور المستندات عشان تستلم أول طلب.'),
+                : (me.blockedReason ??
+                      'كمّل صور المستندات عشان تستلم أول طلب.'),
             color: const Color(0xFF2E7D32),
           ),
         );
@@ -176,7 +176,8 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
         );
     }
 
-    final canUpload = me.status == CourierStatusKind.pending ||
+    final canUpload =
+        me.status == CourierStatusKind.pending ||
         me.status == CourierStatusKind.accepted;
     if (canUpload) {
       children
@@ -214,7 +215,9 @@ class _CourierHubScreenState extends State<CourierHubScreen> {
         ..add(
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(builder: (_) => const CourierJobsScreen()),
+              MaterialPageRoute<void>(
+                builder: (_) => const CourierJobsScreen(),
+              ),
             ),
             icon: const Icon(Icons.delivery_dining_rounded),
             label: const Text('طلبات التوصيل'),
@@ -284,9 +287,9 @@ class _ReferralCard extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: info.code));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('اتنسخ الكود')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('اتنسخ الكود')));
   }
 
   Future<void> _share() async {

@@ -44,7 +44,7 @@ There is no root `README.md`. Planning docs live at the repo root (`PRD.MD`, `Te
 
 ### Prisma models (current)
 
-`User`, `Region`, `CustomerAddress`, `Kitchen`, `KitchenViewEvent`, `KitchenDocument`, `KitchenGalleryImage`, `KitchenPaymentMethod`, `MenuItem`, `FlashOffer`, `MenuItemSize`, `Order`, `OrderItem`, `DepositProof`, `OrderMessage`, `OrderIssue`, `Review`, `AdminAction`, `Notification`, `DevicePushToken`, `PromoBanner`, `FoodCategory`, `KitchenJoinLead`, `KitchenOrderPolicy`, `KitchenSuspensionRecord`, `ServiceArea`, `ImageDisplaySettings`, `DiscoveryCacheSettings`.
+`User`, `Region`, `CustomerAddress`, `Kitchen`, `KitchenViewEvent`, `KitchenDocument`, `KitchenGalleryImage`, `KitchenPaymentMethod`, `MenuItem`, `FlashOffer`, `MenuItemSize`, `Order`, `OrderItem`, `DepositProof`, `OrderMessage`, `OrderIssue`, `Review`, `AdminAction`, `Notification`, `DevicePushToken`, `PushSettings`, `PromoBanner`, `FoodCategory`, `KitchenJoinLead`, `KitchenOrderPolicy`, `KitchenSuspensionRecord`, `ServiceArea`, `ImageDisplaySettings`, `DiscoveryCacheSettings`.
 
 
 Enums include `UserRole`, `ApprovalStatus`, `AvailabilityStatus` (`OPEN`, `BUSY`, `CLOSED`), `KitchenSuspensionLevel` (`LEVEL_1`, `LEVEL_2`), `KitchenResponseKind`, `DeliveryType`, `OrderReadiness`, `OrderStatus`, `PaymentType`, and others in the same schema file. A `DeliveryType` enum already exists; a full courier/delivery feature is **not** built yet. Decisions through 1 Dec 2026 are in §7 and §7.10; build only after the 29 Dec launch (see `docs/wasselli-7aga-spec.md`).
@@ -127,7 +127,7 @@ Custom domain is postponed; production URLs stay on `*.onrender.com` for now.
 
 The five public-R2 variables were added on **both** TAKKA-admin (`srv-dagg3nek1f9s73cq6ht0`) and TAKKA-App (`srv-dagiuaid0e5s73cmn9f0`) on 18 Nov 2026. Do not print their values.
 
-`admin/.env.example` also documents optional vars (not all are necessarily set on Render): `MOBILE_APP_*` (in-app update prompt), `SUPPORT_WHATSAPP_NUMBER`, SMTP / join-kitchen alert vars (`SMTP_*`, `JOIN_KITCHEN_ALERT_*`, optional Telegram and webhook), Firebase (`FIREBASE_SERVICE_ACCOUNT_JSON` or `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`), and Sentry (`Sentry_key` / `SENTRY_DSN`).
+`admin/.env.example` also documents optional vars (not all are necessarily set on Render): `MOBILE_APP_*` (in-app update prompt), `SUPPORT_WHATSAPP_NUMBER`, SMTP / join-kitchen alert vars (`SMTP_*`, `JOIN_KITCHEN_ALERT_*`, optional Telegram and webhook), Firebase (`TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON`, `FIREBASE_SERVICE_ACCOUNT_JSON` or `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY`), and Sentry (`Sentry_key` / `SENTRY_DSN`).
 
 The owner enters secrets on the service dashboards, never in chat. Never echo secrets, tokens, or connection strings in logs, PRs, or replies.
 
@@ -467,6 +467,21 @@ Owner approved squash-merge of #34 (Tablya-inspired improvements). Landed on `ma
 
 A new universal Android test APK was built from that commit (Flutter 3.50.1, API `https://takka-app.onrender.com`, `com.takka.app`, version **1.0.1+4**, 46,261,815 bytes / 46.3 MB). Box path: `/workspace/takka/apk/takka-2026-12-03-5ba217a.apk` (folder `/workspace/takka/apk/`). It is signed with this machine's Android Debug keystore, which is **not** the same debug certificate as the previously distributed `1.0.1+4` Drive APK — uninstall the old app before installing this one. Server-side pieces (InstaPay validation, abuse guards, سِكّة delivery, Tablya APIs, additive schema) need the Render deploy of `5ba217a` to finish, including `prisma db push`. A Google Drive upload of this APK was not possible from the build session (Drive was not a connected upload target); the intended folder is «Takka - تكة» (`1zC1mpE5kYimT-3yZW-HANgCNGEB57Q3H`), the same folder as the launch log and earlier APKs.
 
+## 7.15 FCM push notifications — finish (3 Dec 2026, owner approved)
+
+The scaffolding from PR #2 already existed (token endpoint, `DevicePushToken`, `firebase-admin` sender, Flutter service). This PR finishes it:
+
+- **Server:** the service account is read from env **`TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON`** (also `FIREBASE_SERVICE_ACCOUNT_JSON`, or the three `FIREBASE_*` vars). A value that is not `"type": "service_account"` (for example a pasted `google-services.json`) counts as not configured: one error line in the logs, no pushes, nothing crashes. The sender is split into `push-send.ts` (testable core) and `push.ts` (Prisma + firebase-admin wiring).
+- **Loud kitchen alert:** a new order sends a high-priority push on its own Android channel `takka_kitchen_orders` (alarm audio usage, vibration, ~3 s alarm sound `res/raw/new_order.wav`). Everything else uses the normal `takka_alerts` channel. A channel's sound cannot change after creation, so change the channel id if the sound is ever replaced. A repeating alert with an admin-set duration is **not** built yet (§8.1).
+- **Customer pushes:** every stored notification (accepted, rejected, status changes, cancelled, deposit, chat) already pushes to the customer's devices through `createNotification`.
+- **Admin switches (new, `/dashboard/admin/push-settings`):** master on/off, kitchen new-order alert on/off, customer updates on/off. The page also shows whether the server key is usable. New additive table `PushSettings` (singleton row, created on first read), safe for `prisma db push`.
+- **Courier pushes (سِكّة):** when a kitchen requests a courier and «سِكّة» is on, every courier who is accepted with the three required photos approved (up to 100) gets «توصيلة جديدة» (fee only, like the job board). A courier who holds a job that the admin cancels gets «اتلغت التوصيلة». Tapping opens the job board (`audience: courier`, `route: courier_jobs`). Couriers keep the CUSTOMER role, so the alert is marked by `pushKind: "courier_job"`. There is no admin "assign" action: couriers self-accept from the board, so there is no assigned-push. Own admin switch (`courierJobAlertsEnabled`).
+- **Admin-editable vehicle types:** `SekkaPolicy.enabledVehicleTypes` (additive `String[]` column, default `motorcycle` + `bicycle`; `walking` and `car` stay in the code but are off until the admin ticks them at `/dashboard/admin/sekka-policy`). At least one must stay on. Signup validation (`VEHICLE_DISABLED`) and the Flutter picker only offer enabled types; `/api/courier/me` returns `vehicleTypes`. Existing couriers keep their saved type. Ids and Arabic labels live in `admin/src/lib/courier-vehicles.ts`.
+- **Token endpoint logic** moved to `push-tokens.ts` (validation, per-user cap of 8, ownership-scoped delete) with unit tests.
+- **`google-services.json`** stays out of git (gitignored). Local builds: `GOOGLE_SERVICES_JSON_FILE=/path/to/google-services.json bash takka_mobile/scripts/build_release_apk.sh` copies it in; CI uses the base64 secret `GOOGLE_SERVICES_JSON`. Without either, the APK builds with FCM off.
+- **Owner steps:** on the Render service `takka-app` set `TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON` (the full service-account JSON; never in chat or git) and redeploy. Install an APK built with the Firebase file; tokens register after sign-in (Android 13+ asks for notification permission).
+- **Not yet verified on a real phone/server:** end-to-end delivery. A local check only confirmed the service account can obtain a Google OAuth token. No push was sent.
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
@@ -611,7 +626,7 @@ Suggested priority if only five are chosen: (1) sound alert plus working hours, 
 
 ## 8.2 Deferred decisions and paid-launch notes (2026-11-22)
 
-**FCM and the kitchen alert — postponed.** FCM push plus a loud, repeating kitchen alert for new orders (admin on/off and repeat duration) is approved in principle. The upload keystore now exists (§7.7), but this is **still postponed** until the domain is bought and the Gradle signing-config PR is approved, then the SHA fingerprints can be registered in Firebase. Do not start this build until then.
+**FCM and the kitchen alert — built in §7.15 (owner approved 3 Dec).** Earlier note:  FCM push plus a loud, repeating kitchen alert for new orders (admin on/off and repeat duration) is approved in principle. The upload keystore now exists (§7.7), but this is **still postponed** until the domain is bought and the Gradle signing-config PR is approved, then the SHA fingerprints can be registered in Firebase. Do not start this build until then.
 
 **In-app update — discussed, not approved.** Proposed shape: a new-version banner, an update button that opens a direct APK link (GitHub Releases or R2; a Drive link is not suitable), and an admin-controlled forced update with a kill switch. Remove the self-download path when moving to Play Store (Play will not allow the app to install its own APK). This depends on the release keystore and is **not approved**.
 

@@ -204,6 +204,9 @@ export async function registerCourier(
   if (!isCourierVehicleType(input.vehicleType)) {
     return fail(400, "INVALID_VEHICLE", "اختار وسيلة التنقل.");
   }
+  if (!policy.enabledVehicleTypes.includes(input.vehicleType)) {
+    return fail(400, "VEHICLE_DISABLED", "وسيلة التنقل دي مش متاحة حاليًا. اختار وسيلة تانية.");
+  }
   const installId = readInstallId(input.installId);
 
   let codeValue: string | null = null;

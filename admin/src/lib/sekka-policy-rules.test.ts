@@ -103,3 +103,44 @@ describe("food-safety pledge policy", () => {
     );
   });
 });
+
+describe("enabledVehicleTypes", () => {
+  it("defaults to bicycle + motorcycle only", () => {
+    assert.deepEqual(SEKKA_POLICY_DEFAULTS.enabledVehicleTypes, [
+      "motorcycle",
+      "bicycle",
+    ]);
+  });
+
+  it("keeps the defaults when the key is missing", () => {
+    const { enabledVehicleTypes: _unused, ...rest } = SEKKA_POLICY_DEFAULTS;
+    void _unused;
+    const result = parseSekkaPolicyInput(rest);
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.value.enabledVehicleTypes, ["motorcycle", "bicycle"]);
+    }
+  });
+
+  it("lets the admin enable walking and car, drops unknown ids, keeps order", () => {
+    const result = parseSekkaPolicyInput({
+      ...SEKKA_POLICY_DEFAULTS,
+      enabledVehicleTypes: ["car", "boat", "bicycle", "bicycle", "walking"],
+    });
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.value.enabledVehicleTypes, ["bicycle", "walking", "car"]);
+    }
+  });
+
+  it("refuses to disable every type", () => {
+    assert.equal(
+      parseSekkaPolicyInput({ ...SEKKA_POLICY_DEFAULTS, enabledVehicleTypes: [] }).ok,
+      false,
+    );
+    assert.equal(
+      parseSekkaPolicyInput({ ...SEKKA_POLICY_DEFAULTS, enabledVehicleTypes: ["boat"] }).ok,
+      false,
+    );
+  });
+});

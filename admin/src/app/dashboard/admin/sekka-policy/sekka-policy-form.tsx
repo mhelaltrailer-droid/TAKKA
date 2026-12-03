@@ -2,6 +2,10 @@
 
 import { useState, useTransition } from "react";
 
+import {
+  COURIER_VEHICLE_LABELS,
+  COURIER_VEHICLE_TYPES,
+} from "@/lib/courier-vehicles";
 import { DEFAULT_FOOD_SAFETY_PLEDGE_TEXT } from "@/lib/food-safety-pledge";
 import {
   FOOD_SAFETY_PLEDGE_TEXT_MAX,
@@ -16,7 +20,10 @@ type BoolKey =
   | "referralRequireCode"
   | "kitchenIdEnforcementEnabled"
   | "foodSafetyPledgeRequired";
-type NumKey = Exclude<keyof SekkaPolicyValues, BoolKey | "foodSafetyPledgeText">;
+type NumKey = Exclude<
+  keyof SekkaPolicyValues,
+  BoolKey | "foodSafetyPledgeText" | "enabledVehicleTypes"
+>;
 
 const SWITCHES: Array<{ name: BoolKey; label: string; hint: string }> = [
   {
@@ -152,6 +159,28 @@ export function SekkaPolicyForm({ initial }: { initial: SekkaPolicyValues }) {
           </span>
         </label>
       ))}
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold text-[#3b2418]">
+          وسائل التوصيل المتاحة للمناديب
+        </legend>
+        {COURIER_VEHICLE_TYPES.map((type) => (
+          <label
+            key={type}
+            className="flex items-center gap-3 text-sm text-[#3b2418]"
+          >
+            <input
+              type="checkbox"
+              name={`vehicle_${type}`}
+              defaultChecked={initial.enabledVehicleTypes.includes(type)}
+            />
+            {COURIER_VEHICLE_LABELS[type]}
+          </label>
+        ))}
+        <span className="block text-xs leading-6 text-zinc-500">
+          المناديب الجداد بيختاروا من المفعّل بس. اللي اتسجّل قبل كده بيكمّل
+          بوسيلته حتى لو اتقفلت. لازم وسيلة واحدة على الأقل تفضل مفعّلة.
+        </span>
+      </fieldset>
       <label className="block">
         <span className="text-sm font-semibold text-[#3b2418]">
           نص تعهد سلامة الغذاء

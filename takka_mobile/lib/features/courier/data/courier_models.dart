@@ -14,6 +14,23 @@ CourierStatusKind courierStatusFromApi(String? value) {
   }
 }
 
+/// Used only when an older server does not send `vehicleTypes`.
+const defaultCourierVehicleTypes = <String>['motorcycle', 'bicycle'];
+
+/// Parses the server's enabled vehicle ids. Unknown ids are dropped; an empty
+/// or missing list falls back to the defaults so the picker is never empty.
+List<String> courierVehicleTypesFromApi(Object? raw) {
+  const known = {'motorcycle', 'bicycle', 'walking', 'car'};
+  if (raw is List) {
+    final types = [
+      for (final item in raw)
+        if (known.contains(item.toString())) item.toString(),
+    ];
+    if (types.isNotEmpty) return types;
+  }
+  return defaultCourierVehicleTypes;
+}
+
 /// Document types the server accepts (`CourierDocumentType`).
 enum CourierDocType {
   nationalIdFront('NATIONAL_ID_FRONT', 'البطاقة (الوش)', true),
@@ -76,6 +93,7 @@ class CourierMe {
     required this.registered,
     required this.signupEnabled,
     required this.codeRequired,
+    this.vehicleTypes = defaultCourierVehicleTypes,
     this.status = CourierStatusKind.pending,
     this.rejectionReason,
     this.phoneVerified = false,
@@ -112,13 +130,17 @@ class CourierMe {
       registered: registered,
       signupEnabled: json['signupEnabled'] == true,
       codeRequired: json['codeRequired'] != false,
+      vehicleTypes: courierVehicleTypesFromApi(json['vehicleTypes']),
       status: courierStatusFromApi(json['status']?.toString()),
       rejectionReason: json['rejectionReason']?.toString(),
       phoneVerified: json['phoneVerified'] == true,
       vehicleType: json['vehicleType']?.toString(),
       documents: docs,
-      canReceiveOrders: readiness is Map && readiness['canReceiveOrders'] == true,
-      blockedReason: readiness is Map ? readiness['blockedReason']?.toString() : null,
+      canReceiveOrders:
+          readiness is Map && readiness['canReceiveOrders'] == true,
+      blockedReason: readiness is Map
+          ? readiness['blockedReason']?.toString()
+          : null,
       referralCode: code is Map
           ? CourierReferralCodeInfo(
               code: code['code']?.toString() ?? '',
@@ -133,6 +155,9 @@ class CourierMe {
   final bool registered;
   final bool signupEnabled;
   final bool codeRequired;
+
+  /// Vehicle ids the admin currently offers for signup.
+  final List<String> vehicleTypes;
   final CourierStatusKind status;
   final String? rejectionReason;
   final bool phoneVerified;
@@ -155,11 +180,11 @@ class CourierMe {
 
   /// Required photos still missing (a photo the admin rejected counts as missing).
   List<CourierDocType> get missingRequired => [
-        for (final type in CourierDocType.values)
-          if (type.required &&
-              (documentOf(type) == null || documentOf(type)!.rejected))
-            type,
-      ];
+    for (final type in CourierDocType.values)
+      if (type.required &&
+          (documentOf(type) == null || documentOf(type)!.rejected))
+        type,
+  ];
 
   /// The entry point to «اشتغل مندوب» is shown only when signup is open
   /// (admin switch) or the person already registered.

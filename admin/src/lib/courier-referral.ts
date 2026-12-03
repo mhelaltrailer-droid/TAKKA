@@ -10,22 +10,14 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_BODY_LENGTH = 6;
 const CODE_PATTERN = /^SK-[A-HJ-NP-Z2-9]{6}$/;
 
-export const COURIER_VEHICLE_TYPES = [
-  "motorcycle",
-  "bicycle",
-  "walking",
-  "car",
-] as const;
-export type CourierVehicleType = (typeof COURIER_VEHICLE_TYPES)[number];
-
-export function isCourierVehicleType(
-  value: unknown,
-): value is CourierVehicleType {
-  return (
-    typeof value === "string" &&
-    (COURIER_VEHICLE_TYPES as readonly string[]).includes(value)
-  );
-}
+export {
+  COURIER_VEHICLE_LABELS,
+  COURIER_VEHICLE_TYPES,
+  DEFAULT_ENABLED_VEHICLE_TYPES,
+  isCourierVehicleType,
+  normalizeVehicleTypes,
+  type CourierVehicleType,
+} from "@/lib/courier-vehicles";
 
 /** Upper-case, drops spaces/dashes noise, and restores the SK- prefix. Null when it cannot be a code. */
 export function normalizeReferralCode(input: unknown): string | null {

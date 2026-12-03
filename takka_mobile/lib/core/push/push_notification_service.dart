@@ -14,6 +14,25 @@ import 'push_token_api.dart';
 /// Must match TAKKA_PUSH_CHANNEL_ID on the server and the Android manifest.
 const takkaPushChannelId = 'takka_alerts';
 
+/// Loud alarm-style channel for kitchen «new order». Must match
+/// TAKKA_KITCHEN_ORDERS_CHANNEL_ID on the server. The sound is
+/// android/app/src/main/res/raw/new_order.wav. A channel's sound cannot change
+/// after creation, so change the id if the sound ever changes.
+const takkaKitchenOrdersChannelId = 'takka_kitchen_orders';
+const takkaKitchenOrdersSound = 'new_order';
+
+final takkaKitchenOrdersChannel = AndroidNotificationChannel(
+  takkaKitchenOrdersChannelId,
+  'طلبات جديدة (تنبيه عالي)',
+  description: 'صوت تنبيه عالي لما يوصل طلب جديد للمطبخ',
+  importance: Importance.max,
+  playSound: true,
+  sound: const RawResourceAndroidNotificationSound(takkaKitchenOrdersSound),
+  audioAttributesUsage: AudioAttributesUsage.alarm,
+  enableVibration: true,
+  vibrationPattern: Int64List.fromList([0, 700, 300, 700, 300, 700]),
+);
+
 @pragma('vm:entry-point')
 Future<void> takkaFirebaseBackgroundHandler(RemoteMessage message) async {
   // Notification payloads are shown by Android while the app is backgrounded.
@@ -236,19 +255,20 @@ class PushNotificationService with WidgetsBindingObserver {
         ),
         onDidReceiveNotificationResponse: _onLocalNotification,
       );
-      await _local
+      final android = _local
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.createNotificationChannel(
-            const AndroidNotificationChannel(
-              takkaPushChannelId,
-              'تنبيهات تكّة',
-              description: 'طلبات جديدة ورسائل وتحديثات المطبخ',
-              importance: Importance.high,
-              playSound: true,
-            ),
-          );
+          >();
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          takkaPushChannelId,
+          'تنبيهات تكّة',
+          description: 'رسائل وتحديثات الطلبات',
+          importance: Importance.high,
+          playSound: true,
+        ),
+      );
+      await android?.createNotificationChannel(takkaKitchenOrdersChannel);
     } catch (error) {
       debugPrint('Takka local notifications skipped: $error');
     }
@@ -306,16 +326,32 @@ class PushNotificationService with WidgetsBindingObserver {
         id: _notificationId(data['notificationId']?.toString() ?? title),
         title: title,
         body: body,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            takkaPushChannelId,
-            'تنبيهات تكّة',
-            channelDescription: 'طلبات جديدة ورسائل وتحديثات المطبخ',
-            importance: Importance.high,
-            priority: Priority.high,
-            playSound: true,
-            icon: '@mipmap/ic_launcher',
-          ),
+        notificationDetails: NotificationDetails(
+          android: data['kind']?.toString() == 'new_order'
+              ? AndroidNotificationDetails(
+                  takkaKitchenOrdersChannelId,
+                  takkaKitchenOrdersChannel.name,
+                  channelDescription: takkaKitchenOrdersChannel.description,
+                  importance: Importance.max,
+                  priority: Priority.max,
+                  playSound: true,
+                  sound: const RawResourceAndroidNotificationSound(
+                    takkaKitchenOrdersSound,
+                  ),
+                  audioAttributesUsage: AudioAttributesUsage.alarm,
+                  enableVibration: true,
+                  vibrationPattern: takkaKitchenOrdersChannel.vibrationPattern,
+                  icon: '@mipmap/ic_launcher',
+                )
+              : const AndroidNotificationDetails(
+                  takkaPushChannelId,
+                  'تنبيهات تكّة',
+                  channelDescription: 'رسائل وتحديثات الطلبات',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                  playSound: true,
+                  icon: '@mipmap/ic_launcher',
+                ),
         ),
         payload: jsonEncode(data),
       );

@@ -39,7 +39,10 @@ class _CustomerShellScreenState extends State<CustomerShellScreen> {
   void initState() {
     super.initState();
     _onPushTarget = (target) {
-      if (!mounted || target.audience != PushAudience.customer) {
+      // Couriers use the same app shell, so courier job alerts open here too.
+      if (!mounted ||
+          (target.audience != PushAudience.customer &&
+              target.audience != PushAudience.courier)) {
         return false;
       }
       openPushTarget(context, target);
@@ -63,6 +66,7 @@ class _CustomerShellScreenState extends State<CustomerShellScreen> {
     }
     try {
       PushNotificationService.instance.flushPending(PushAudience.customer);
+      PushNotificationService.instance.flushPending(PushAudience.courier);
       final authState = ClerkAuth.of(context, listen: false);
       PushNotificationService.instance.bindSession(() async {
         try {

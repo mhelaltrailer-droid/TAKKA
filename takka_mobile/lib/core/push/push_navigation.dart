@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/courier/presentation/courier_jobs_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/orders/presentation/kitchen_orders_screen.dart';
 import '../../features/orders/presentation/order_tracking_screen.dart';
@@ -25,6 +26,10 @@ void openPushTarget(BuildContext context, PushTarget target) {
         MaterialPageRoute<void>(
           builder: (_) => OrderTrackingScreen(orderId: orderId),
         ),
+      );
+    case PushRoute.courierJobs:
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const CourierJobsScreen()),
       );
     case PushRoute.notifications:
       Navigator.of(context).push(

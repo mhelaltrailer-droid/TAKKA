@@ -2,6 +2,7 @@ import { NotificationType } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { sendNotificationPush } from "@/lib/push";
+import type { PushKind } from "@/lib/push-send";
 import { triggerUserEvent } from "@/lib/pusher";
 
 type CreateNotificationInput = {
@@ -10,6 +11,8 @@ type CreateNotificationInput = {
   type: NotificationType;
   title: string;
   body: string;
+  /** `new_order` makes the kitchen push loud (alarm channel). */
+  pushKind?: PushKind;
 };
 
 export async function createNotification({
@@ -18,6 +21,7 @@ export async function createNotification({
   type,
   title,
   body,
+  pushKind,
 }: CreateNotificationInput) {
   const notification = await db.notification.create({
     data: {
@@ -51,6 +55,7 @@ export async function createNotification({
     type: notification.type,
     title: notification.title,
     body: notification.body,
+    kind: pushKind ?? null,
   });
 
   if (pusherError) {
