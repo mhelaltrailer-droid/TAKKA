@@ -14,10 +14,17 @@ import {
   type NormalizedCheckout,
 } from "@/lib/checkout-quote-model";
 import { db } from "@/lib/db";
-import { resolveDealUnitPrice, selectDealUnitPrice } from "@/lib/deals";
+import {
+  claimDealUnitPrice,
+  expireStaleFlashOffers,
+  selectDealFromOffers,
+  type DealPriceParams,
+  type DealSelection,
+} from "@/lib/deals";
 import {
   kitchenAcceptsOrders,
   unavailableOrderError,
+  type AvailabilityCode,
 } from "@/lib/kitchen-order-rules";
 import { isValidLatLng } from "@/lib/maps";
 import { effectiveCatalogPriceDecimal } from "@/lib/pricing";
@@ -32,22 +39,22 @@ const DEPOSIT_CAP = "إجمالي العربون لا يجب أن يتجاوز 6
 
 const ADDRESS_REQUIRED = "عنوان التوصيل مطلوب.";
 
+const checkoutFlashOfferSelect = {
+  id: true,
+  kitchenId: true,
+  menuItemId: true,
+  offerPrice: true,
+  quantityLeft: true,
+  status: true,
+  endsAt: true,
+} satisfies Prisma.FlashOfferSelect;
+
 type MenuRow = Prisma.MenuItemGetPayload<{
   include: {
     sizes: true;
-    flashOffers: { select: { id: true } };
+    flashOffers: { select: typeof checkoutFlashOfferSelect };
   };
 }>;
-
-type DealParams = {
-  kitchenId: string;
-  menuItemId: string;
-  quantity: number;
-  regularUnitPrice: Prisma.Decimal;
-  isDishOfTheDay: boolean;
-  dishOfTheDayPrice: Prisma.Decimal | null;
-  dishOfTheDayQty: number | null;
-};
 
 type StockLedger = {
   flashClaimed: Map<string, number>;
@@ -87,7 +94,8 @@ type PricedLine = {
   reason: string | null;
   unitPrice: Prisma.Decimal | null;
   depositAmount: Prisma.Decimal | null;
-  commitDeal: DealParams | null;
+  commitDeal: DealPriceParams | null;
+  dealSelection: DealSelection | null;
 };
 
 export type CheckoutOrderLine = {
@@ -138,6 +146,39 @@ function emptyKitchen(): CheckoutQuoteBody["kitchen"] {
   };
 }
 
+/** Pure: unapproved, suspended, busy, or closed kitchens cannot be quoted as orderable. */
+export function evaluateKitchenForCheckout(kitchen: {
+  id: string;
+  approvalStatus: ApprovalStatus;
+  availabilityStatus: AvailabilityCode;
+  suspendedAt: Date | null;
+}): CheckoutQuoteBody["kitchen"] {
+  const suspended = kitchen.suspendedAt != null;
+  const orderable = kitchenAcceptsOrders({
+    approvalStatus: kitchen.approvalStatus,
+    availabilityStatus: kitchen.availabilityStatus,
+    suspended,
+  });
+  const message =
+    kitchen.approvalStatus !== ApprovalStatus.APPROVED
+      ? "هذا المطبخ غير متاح للطلبات حاليًا."
+      : orderable
+        ? null
+        : unavailableOrderError({
+            availabilityStatus: kitchen.availabilityStatus,
+            suspended,
+          });
+
+  return {
+    id: kitchen.id,
+    availabilityStatus: kitchen.availabilityStatus,
+    suspended,
+    approvalStatus: kitchen.approvalStatus,
+    orderable,
+    message,
+  };
+}
+
 function itemIsListed(item: MenuRow) {
   return (
     item.approvalStatus === ApprovalStatus.APPROVED &&
@@ -147,12 +188,13 @@ function itemIsListed(item: MenuRow) {
   );
 }
 
-async function priceLine(
+function priceLine(
   kitchenId: string,
   input: CheckoutItemInput,
   menuItem: MenuRow | undefined,
   ledger: StockLedger,
-): Promise<PricedLine> {
+  now: Date,
+): PricedLine {
   const quantity = input.quantity ?? 0;
   const base = {
     input,
@@ -165,7 +207,8 @@ async function priceLine(
     reason: null as string | null,
     unitPrice: null as Prisma.Decimal | null,
     depositAmount: null as Prisma.Decimal | null,
-    commitDeal: null as DealParams | null,
+    commitDeal: null as DealPriceParams | null,
+    dealSelection: null as DealSelection | null,
   };
 
   if (!input.menuItemId || !menuItem) {
@@ -225,7 +268,7 @@ async function priceLine(
     ? effectiveCatalogPriceDecimal(selectedSize.price, selectedSize.discountedPrice)
     : effectiveCatalogPriceDecimal(menuItem.basePrice, menuItem.discountedPrice);
   const depositAmount = selectedSize?.depositAmount ?? menuItem.depositAmount;
-  const dealParams: DealParams = {
+  const dealParams: DealPriceParams = {
     kitchenId,
     menuItemId: menuItem.id,
     quantity,
@@ -236,8 +279,10 @@ async function priceLine(
   };
 
   let unitPrice = regularUnitPrice;
+  let dealSelection: DealSelection | null = null;
   if (!selectedSize) {
-    const selected = await selectDealUnitPrice(dealParams);
+    const selected = selectDealFromOffers(dealParams, menuItem.flashOffers, now);
+    dealSelection = selected;
     const flashFits =
       selected.dealType === "flash" &&
       selected.flashOfferId != null &&
@@ -277,6 +322,7 @@ async function priceLine(
     unitPrice: toMoney(unitPrice),
     depositAmount: toMoney(depositAmount),
     commitDeal: selectedSize ? null : dealParams,
+    dealSelection: selectedSize ? null : dealSelection,
   };
 }
 
@@ -431,31 +477,7 @@ export async function buildCheckoutQuote(
     return { ...shell, ...summary };
   }
 
-  const suspended = kitchen.suspendedAt != null;
-  const kitchenOrderable =
-    kitchen.approvalStatus === ApprovalStatus.APPROVED &&
-    kitchenAcceptsOrders({
-      approvalStatus: kitchen.approvalStatus,
-      availabilityStatus: kitchen.availabilityStatus,
-      suspended,
-    });
-  const kitchenMessage =
-    kitchen.approvalStatus !== ApprovalStatus.APPROVED
-      ? "هذا المطبخ غير متاح للطلبات حاليًا."
-      : kitchenOrderable
-        ? null
-        : unavailableOrderError({
-            availabilityStatus: kitchen.availabilityStatus,
-            suspended,
-          });
-  const kitchenQuote: CheckoutQuoteBody["kitchen"] = {
-    id: kitchen.id,
-    availabilityStatus: kitchen.availabilityStatus,
-    suspended,
-    approvalStatus: kitchen.approvalStatus,
-    orderable: kitchenOrderable,
-    message: kitchenMessage,
-  };
+  const kitchenQuote = evaluateKitchenForCheckout(kitchen);
 
   let addressError: string | null = null;
   let locationError: string | null = null;
@@ -486,6 +508,13 @@ export async function buildCheckoutQuote(
         .filter((id) => id.length > 0),
     ),
   ];
+
+  // Expire once, then load every requested dish (and its active flash offer
+  // fields) in a single query so priceLine can stay in-memory.
+  if (requestedIds.length > 0) {
+    await expireStaleFlashOffers([kitchen.id]);
+  }
+  const now = new Date();
   const menuItems = requestedIds.length
     ? await db.menuItem.findMany({
         where: {
@@ -497,10 +526,11 @@ export async function buildCheckoutQuote(
           flashOffers: {
             where: {
               status: FlashOfferStatus.ACTIVE,
-              endsAt: { gt: new Date() },
+              endsAt: { gt: now },
               quantityLeft: { gt: 0 },
             },
-            select: { id: true },
+            select: checkoutFlashOfferSelect,
+            orderBy: { createdAt: "desc" },
           },
         },
       })
@@ -511,12 +541,9 @@ export async function buildCheckoutQuote(
     flashClaimed: new Map(),
     dishClaimed: new Map(),
   };
-  const priced: PricedLine[] = [];
-  for (const item of checkout.items) {
-    priced.push(
-      await priceLine(kitchen.id, item, byId.get(item.menuItemId), ledger),
-    );
-  }
+  const priced: PricedLine[] = checkout.items.map((item) =>
+    priceLine(kitchen.id, item, byId.get(item.menuItemId), ledger, now),
+  );
 
   let summary = summarize(
     priced,
@@ -528,15 +555,24 @@ export async function buildCheckoutQuote(
   if (commitDeals && summary.orderable) {
     const committed: PricedLine[] = [];
     for (const line of priced) {
-      if (!line.commitDeal || !line.unitPrice || !line.depositAmount) {
+      if (
+        !line.commitDeal ||
+        !line.dealSelection ||
+        !line.unitPrice ||
+        !line.depositAmount
+      ) {
         committed.push(line);
         continue;
       }
-      const resolved = await resolveDealUnitPrice(line.commitDeal);
+      const resolved = await claimDealUnitPrice(
+        line.commitDeal,
+        line.dealSelection,
+      );
       committed.push({
         ...line,
         unitPrice: toMoney(resolved.unitPrice),
         commitDeal: null,
+        dealSelection: null,
       });
     }
     summary = summarize(committed, kitchenQuote, locationError, addressError);
