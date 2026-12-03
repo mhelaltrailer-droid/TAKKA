@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 2 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 3 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -10,7 +10,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 Takka (تكّة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
-Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest distributed APK is `com.takka.app` **1.0.1+4** (Drive link in §7.5 / §10), still signed with the debug/test keystore until a Gradle signing-config PR is approved. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
+Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#34** (`5ba217a`, 3 Dec 2026). A new test APK `1.0.1+4` was built from that SHA (box path and notes in §7.14); it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Release signing is wired in the Gradle signing PR (§7.7): local/CI builds use `android/key.properties` or `TAKKA_KEYSTORE_*` / `KEYSTORE_*` env vars, and fall back to the debug key with a warning if no keystore is configured. A release-signed test APK is noted in §7.7 once verified. Installing a release-signed APK requires uninstalling any debug-signed build first. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
 Repo: https://github.com/mhelaltrailer-droid/TAKKA  
 The repo is **public** for launch and kitchen recruitment; it may go private later.
@@ -339,7 +339,24 @@ The Google Play **upload** keystore was created on 1 Dec 2026 on Jojo's box. **N
 - SHA-1: `38:8E:90:22:EA:2A:37:9A:19:6D:1D:E3:CE:4D:6B:B0:59:02:06:37`
 - SHA-256: `E4:40:DA:C5:30:02:7F:6D:EE:26:48:5F:C3:F8:23:93:34:DE:3D:11:A1:10:0D:7F:84:90:CF:8C:60:50:2C:98`
 
-Use these fingerprints when registering the app with Firebase and Google Play. The already-delivered APK `1.0.1+4` is still signed with the debug/test keystore. Next steps, all pending owner approval: a small Gradle signing-config PR (about 1% of weekly usage), an offsite backup of the keystore (owner Drive or the owner's computer — the assistant's Drive upload was not available), then Firebase / FCM. See `docs/release-apk.md`.
+Use these fingerprints when registering the app with Firebase and Google Play. Previously distributed APKs (`1.0.1+4` and the 3 Dec debug-signed test build in §7.14) are still debug-signed. **A later release-signed APK will not install over those; uninstall the debug-signed app once, then install the signed one.**
+
+**Backup (3 Dec 2026):** a copy of `takka-upload.jks` (the file only, not the password) was sent to the owner's WhatsApp self-chat («إنت») so they can store it in a private Drive folder. The password stays only as `TAKKA_KEYSTORE_PASSWORD` on the box and in the owner's own records — never in chat, git, or HANDOFF.
+
+**How to build a signed APK or AAB** (never commit `key.properties` or the `.jks`):
+
+1. On Jojo's box, create gitignored `takka_mobile/android/key.properties`:
+   ```
+   storeFile=/workspace/takka-keys/takka-upload.jks
+   storePassword=...
+   keyPassword=...   (same value)
+   keyAlias=takka-upload
+   ```
+   Or set env vars `TAKKA_KEYSTORE_PATH`, `TAKKA_KEYSTORE_PASSWORD`, and `TAKKA_KEY_ALIAS=takka-upload` (optional `TAKKA_KEY_PASSWORD` if the key password ever differs). CI can keep using `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
+2. From `takka_mobile`, with `dart_defines.json` present: `bash scripts/build_release_apk.sh` for a sideload APK, or `bash scripts/build_release_aab.sh` for Play. Confirm the cert SHA-256 matches the fingerprint above.
+3. If no keystore is configured, the release build still succeeds but is signed with the debug key and prints a clear warning.
+
+See `docs/release-apk.md`. Next: owner stores the WhatsApp copy in private Drive; then Firebase / FCM and Play Console.
 
 ## 7.8 Launch roadmap (2026-12-01)
 
@@ -350,7 +367,7 @@ Target **public launch: Tuesday 29 Dec 2026**. Move quickly but do not skip Play
 - **Launch budget** (owner pays; agents must not purchase): about **$37** total to go live — Google Play Console **$25 one-time** + domain about **$12/year**. Domain candidates: `takkaeg.com` or `takkafood.com` (purchase still pending). `info@` can use free forwarding (Porkbun or Cloudflare to Gmail, or Zoho's free plan). Firebase, FCM, Clerk, Neon, and Render stay on free tiers at launch. A later Render Starter (about $7/month; verify the price then) is only if traffic needs it. Optional paid Facebook ads and kitchen incentives are the owner's call and are not in the $37.
 - Roadmap page: https://cursor.com/canvas/store-1ebaa6d4-19d8-49be-a924-367f175bf3f1/f098c760-a863-47d1-9608-8a0a94336bb0
 
-Owner decisions still open: approve the Gradle signing PR; choose the domain and whether the payment card works after the 18 Nov decline; open the Play account this week and on which email; name the 12 testers.
+Owner decisions still open: save the keystore backup from WhatsApp self-chat into a private Drive folder; choose the domain and whether the payment card works after the 18 Nov decline; open the Play account this week and on which email; name the 12 testers.
 
 ## 7.9 Checkout quote N+1 (pending approval)
 
@@ -444,6 +461,12 @@ Also fixed: the admin «إعدادات سِكّة» form now saves the 3 deliver
 
 Schema (additive, defaults, safe with `prisma db push` on deploy): 2 nullable `Kitchen` columns, 3 `SekkaPolicy` columns with defaults, 4 `OrderIssueType` enum values.
 
+## 7.14 PR #34 merged + test APK (3 Dec 2026)
+
+Owner approved squash-merge of #34 (Tablya-inspired improvements). Landed on `main` as `5ba217a` (full `5ba217a4b0d6125c664d1193c1d0cd7ceb030aa7`) at 09:54 Africa/Cairo.
+
+A new universal Android test APK was built from that commit (Flutter 3.50.1, API `https://takka-app.onrender.com`, `com.takka.app`, version **1.0.1+4**, 46,261,815 bytes / 46.3 MB). Box path: `/workspace/takka/apk/takka-2026-12-03-5ba217a.apk` (folder `/workspace/takka/apk/`). It is signed with this machine's Android Debug keystore, which is **not** the same debug certificate as the previously distributed `1.0.1+4` Drive APK — uninstall the old app before installing this one. Server-side pieces (InstaPay validation, abuse guards, سِكّة delivery, Tablya APIs, additive schema) need the Render deploy of `5ba217a` to finish, including `prisma db push`. A Google Drive upload of this APK was not possible from the build session (Drive was not a connected upload target); the intended folder is «Takka - تكة» (`1zC1mpE5kYimT-3yZW-HANgCNGEB57Q3H`), the same folder as the launch log and earlier APKs.
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
@@ -451,7 +474,7 @@ Do not start the heavy build items without the owner. Warn before any high-usage
 1. **Delivery / «سِكّة» (build only after the 29 Dec 2026 launch):** the in-app courier role, distance-based fees, self-pickup, server-side Takka priority, and the errand rules are decided (see §7 and §7.10; spec: `docs/wasselli-7aga-spec.md`). Still open: live map vs status stages (stages suggested for v1), commission collection, and unclear-fault compensation. Give a usage estimate and wait for approval before writing any of this code; prefer small sequential PRs.
 2. **Cursor cloud Environment** for this repo.
 3. **Facebook group** for Obour / kitchen recruitment (content only with owner approval; agents must not post).
-4. **Release keystore — created 1 Dec 2026** (see §7.7 and `docs/release-apk.md`). Still pending owner approval: offsite backup, and a small Gradle signing-config PR (about 1% usage) so future APKs use the upload key. Current distributed APK `1.0.1+4` is still debug/test-signed.
+4. **Release keystore — created 1 Dec 2026** (see §7.7 and `docs/release-apk.md`). Gradle release signing is wired (key.properties / `TAKKA_KEYSTORE_*` / CI `KEYSTORE_*`, debug fallback with a warning). A file-only backup went to the owner's WhatsApp self-chat on 3 Dec 2026 for private Drive storage; the password was not sent. The owner still needs to save that copy off the box. Current public/Drive APKs remain debug-signed until a signed APK is distributed. Installing a signed APK requires uninstalling the debug-signed app once.
 5. **Custom domain + Clerk production** instance. Domain candidates `takkaeg.com` or `takkafood.com` are pending owner purchase (see §7.8). Also plan how kitchens that signed up on the Clerk development instance are preserved.
 6. **Google Play** launch (customers). Play Console is $25 one-time. Closed testing: 12 testers for 14 consecutive days, starting about 8 Dec 2026, then target public listing 29 Dec 2026 (see §7.8 and §8.2). Owner still needs to open the account and name the testers.
 7. Owner should fix or delete vault entry `5270388` (Takka admin login has the wrong password). Admin login currently works via Clerk email code.
@@ -642,7 +665,8 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Private verification documents (PR #22, merged `22176ee`): §6 “Private verification documents”
 - R2 switch PR (merged, `6c7dd1c`): https://github.com/mhelaltrailer-droid/TAKKA/pull/7
 - Initial HANDOFF PR (merged, `07fb862`): https://github.com/mhelaltrailer-droid/TAKKA/pull/8
-- Latest distributed APK (`1.0.1+4` universal) Drive file: https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
+- Previously distributed APK (`1.0.1+4` universal, pre-#34): https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
+- 3 Dec 2026 test APK from `5ba217a` (box; Drive upload pending): `/workspace/takka/apk/takka-2026-12-03-5ba217a.apk` — see §7.14
 - Launch roadmap page: https://cursor.com/canvas/store-1ebaa6d4-19d8-49be-a924-367f175bf3f1/f098c760-a863-47d1-9608-8a0a94336bb0
 
 ---
