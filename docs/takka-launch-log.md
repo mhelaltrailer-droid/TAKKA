@@ -608,3 +608,11 @@
 ## 2026-12-03 11:32 (Cairo) — Future plan: loyalty card
 - User added to future plans (not now): electronic loyalty card; after 10 completed orders the customer gets a reward (free delivery / discount / other). Count + reward admin-editable. Open points: count only delivered orders, optional minimum order value, who funds the reward (Takka vs kitchen).
 - PR #35 (release signing) merged d3029e3; signed APK 1.0.1+4 sent to WhatsApp self chat. PR #36 (checkout price speedup) open, awaiting merge approval.
+
+## 2026-12-03 13:40 (Africa/Cairo) — بداية «زائر أولًا» واختيار الدور وقايمة «عايزين يشتغلوا مناديب»
+
+- بموافقة صاحب المشروع (قال «يلا ابدأ» بعد ما أكّد الفهم): فتحنا PR-ين من غير merge ومن غير APK.
+  - [PR #39](https://github.com/mhelaltrailer-droid/TAKKA/pull/39) (أدمن/API، يتدمج الأول): جدول `CourierInterest` (إضافي بس)، `POST /api/mobile/courier-interest` عام بتحقق ومعدل طلبات وتكرار الرقم بيرجع نفس النجاح، `GET /api/mobile/courier-policy` عام بيرجع حالة تسجيل المناديب وأنواع المركبات المفعّلة، وصفحة أدمن «عايزين يشتغلوا مناديب» فيها الأسماء والأرقام وتعليم «اتكلّمنا معاه».
+  - [PR #40](https://github.com/mhelaltrailer-droid/TAKKA/pull/40) (تطبيق، محتاج #39 على السيرفر): أول فتحة بتدخل زائر على واجهة العميل من غير أسئلة، الهيدر بيقول «اختار الحي» ويفتح قايمة أحياء الأدمن مرة واحدة لو بره العبور أو رفض الإذن أو الموقع مش واضح، وبره العبور بيظهر «لسه مش بنوصل لمنطقتك» والتصفح شغال. كارت ترحيب فوق فيه زرارين «تسجيل دخول» و«إنشاء حساب»، وأي واحد بيفتح «هتستخدم تكّة إزاي؟» (عميل، مطبخ، مندوب سِكّة) وبعده الدخول أو إنشاء الحساب، والدور بيتحفظ بعد الدخول بنفس الطريقة القديمة. كارت المندوب والتسجيل مقفول بيفتح «سِكّة جاية قريب 🛵» (الاسم والموبايل ونوع المركبة المفعّل من الأدمن).
+- تسجيل المناديب فضل مقفول. اللي لسه ناقص: دمج #39 وانتظار deploy على Render (`prisma db push` بيضيف الجدول)، بعدها دمج #40 وبناء APK جديد.
+- الاختبارات: admin 242/242، Flutter 86/86. ما اتجرّبش على موبايل حقيقي.
