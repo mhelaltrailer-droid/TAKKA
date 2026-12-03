@@ -671,9 +671,9 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 
 ---
 
-## 11. Launch log (external)
+## 11. Launch log
 
-A running Arabic launch log (plan, decisions, completed steps) is maintained outside the repo:
+A running Arabic launch log (plan, decisions, completed steps) is in `docs/takka-launch-log.md` (public redacted copy). Unredacted copies remain outside the published tree:
 
 - Local copy used by the owner's assistant: `/workspace/takka/takka-launch-log.md`
 - Google Drive copy (keep in sync when the log changes): file id `1n1hcJxYkyx53ZMYbZ6VSFXgietoLd84_`
