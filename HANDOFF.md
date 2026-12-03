@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 2 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 3 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -10,7 +10,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 Takka (تكّة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
-Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest distributed APK is `com.takka.app` **1.0.1+4** (Drive link in §7.5 / §10), still signed with the debug/test keystore until a Gradle signing-config PR is approved. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
+Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#34** (`5ba217a`, 3 Dec 2026). A new test APK `1.0.1+4` was built from that SHA (box path and notes in §7.14); it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Still signed with a debug/test keystore until a Gradle signing-config PR is approved. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
 Repo: https://github.com/mhelaltrailer-droid/TAKKA  
 The repo is **public** for launch and kitchen recruitment; it may go private later.
@@ -444,6 +444,12 @@ Also fixed: the admin «إعدادات سِكّة» form now saves the 3 deliver
 
 Schema (additive, defaults, safe with `prisma db push` on deploy): 2 nullable `Kitchen` columns, 3 `SekkaPolicy` columns with defaults, 4 `OrderIssueType` enum values.
 
+## 7.14 PR #34 merged + test APK (3 Dec 2026)
+
+Owner approved squash-merge of #34 (Tablya-inspired improvements). Landed on `main` as `5ba217a` (full `5ba217a4b0d6125c664d1193c1d0cd7ceb030aa7`) at 09:54 Africa/Cairo.
+
+A new universal Android test APK was built from that commit (Flutter 3.50.1, API `https://takka-app.onrender.com`, `com.takka.app`, version **1.0.1+4**, 46,261,815 bytes / 46.3 MB). Box path: `/workspace/takka/apk/takka-2026-12-03-5ba217a.apk` (folder `/workspace/takka/apk/`). It is signed with this machine's Android Debug keystore, which is **not** the same debug certificate as the previously distributed `1.0.1+4` Drive APK — uninstall the old app before installing this one. Server-side pieces (InstaPay validation, abuse guards, سِكّة delivery, Tablya APIs, additive schema) need the Render deploy of `5ba217a` to finish, including `prisma db push`. A Google Drive upload of this APK was not possible from the build session (Drive was not a connected upload target); the intended folder is «Takka - تكة» (`1zC1mpE5kYimT-3yZW-HANgCNGEB57Q3H`), the same folder as the launch log and earlier APKs.
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
@@ -642,7 +648,8 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Private verification documents (PR #22, merged `22176ee`): §6 “Private verification documents”
 - R2 switch PR (merged, `6c7dd1c`): https://github.com/mhelaltrailer-droid/TAKKA/pull/7
 - Initial HANDOFF PR (merged, `07fb862`): https://github.com/mhelaltrailer-droid/TAKKA/pull/8
-- Latest distributed APK (`1.0.1+4` universal) Drive file: https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
+- Previously distributed APK (`1.0.1+4` universal, pre-#34): https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk
+- 3 Dec 2026 test APK from `5ba217a` (box; Drive upload pending): `/workspace/takka/apk/takka-2026-12-03-5ba217a.apk` — see §7.14
 - Launch roadmap page: https://cursor.com/canvas/store-1ebaa6d4-19d8-49be-a924-367f175bf3f1/f098c760-a863-47d1-9608-8a0a94336bb0
 
 ---
