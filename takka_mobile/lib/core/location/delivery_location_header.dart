@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 import '../ui/takka_skeletons.dart';
 import 'obour_areas.dart';
+import 'location_outcome.dart';
 import 'obour_geofence.dart';
 import 'street_label.dart';
 
@@ -15,6 +16,7 @@ const _selectedDistrictKey = 'takka.selectedObourDistrict';
 const _currentDistrictKey = 'takka.currentObourDistrict';
 const _locationModeKey = 'takka.deliveryLocationMode';
 const _streetNameKey = 'takka.currentStreetName';
+const _pickerPromptedKey = 'takka.districtPickerPrompted';
 
 enum _LocationMode { current, other }
 
@@ -65,6 +67,13 @@ class _DetectedDistrict {
   final double longitude;
 }
 
+class _DetectionAttempt {
+  const _DetectionAttempt(this.outcome, [this.district]);
+
+  final LocationOutcome outcome;
+  final _DetectedDistrict? district;
+}
+
 class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
   static const _gpsTimeout = Duration(seconds: 10);
   static const _geocodeTimeout = Duration(seconds: 3);
@@ -76,6 +85,7 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
   var _resolvingLocation = true;
   var _bootstrapping = false;
   int _streetResolveGen = 0;
+  LocationOutcome? _outcome;
 
   @override
   void initState() {
@@ -119,9 +129,11 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
     try {
       final districts = await loadObourDistricts();
       final saved = await _readSaved();
-      final detected = await _tryDetectDistrict(districts);
+      final attempt = await _tryDetectDistrict(districts);
+      final detected = attempt.district;
 
       if (!mounted) return;
+      _outcome = attempt.outcome;
 
       if (detected != null) {
         await _persist(
@@ -160,6 +172,7 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
         _resolvingLocation = false;
       });
       widget.onDistrictChanged('');
+      unawaited(_maybeAutoOpenPicker());
     } finally {
       _bootstrapping = false;
       if (mounted && _resolvingLocation) {
@@ -168,10 +181,29 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
     }
   }
 
-  Future<_DetectedDistrict?> _tryDetectDistrict(List<String> districts) async {
+  /// First open with no district (outside Obour, permission denied or unclear):
+  /// show the «اختار الحي» picker once so browsing starts with a delivery area.
+  Future<void> _maybeAutoOpenPicker() async {
+    final prefs = await SharedPreferences.getInstance();
+    final prompted = prefs.getBool(_pickerPromptedKey) ?? false;
+    if (!mounted ||
+        !shouldAutoOpenDistrictPicker(
+          selectedDistrict: _selectedDistrict,
+          alreadyPrompted: prompted,
+        )) {
+      return;
+    }
+    await prefs.setBool(_pickerPromptedKey, true);
+    if (!mounted) return;
+    await _openSheet();
+  }
+
+  Future<_DetectionAttempt> _tryDetectDistrict(List<String> districts) async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return null;
+      if (!serviceEnabled) {
+        return const _DetectionAttempt(LocationOutcome.unavailable);
+      }
 
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -179,7 +211,7 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        return null;
+        return const _DetectionAttempt(LocationOutcome.unavailable);
       }
 
       final position = await Geolocator.getCurrentPosition(
@@ -191,21 +223,22 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
 
       final detected =
           detectObourDistrict(position.latitude, position.longitude);
-      if (detected.status != ObourDetectStatus.district) {
-        return null;
+      final outcome =
+          outcomeFromDetection(detected, knownDistricts: districts);
+      if (outcome != LocationOutcome.inDistrict) {
+        return _DetectionAttempt(outcome);
       }
 
-      final name = detected.districtName!;
-      if (!districts.contains(name)) {
-        return null;
-      }
-      return _DetectedDistrict(
-        name: name,
-        latitude: position.latitude,
-        longitude: position.longitude,
+      return _DetectionAttempt(
+        outcome,
+        _DetectedDistrict(
+          name: detected.districtName!,
+          latitude: position.latitude,
+          longitude: position.longitude,
+        ),
       );
     } catch (_) {
-      return null;
+      return const _DetectionAttempt(LocationOutcome.unavailable);
     }
   }
 
@@ -341,7 +374,7 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
     final title = _resolvingLocation
         ? 'جاري تحديد موقعك...'
         : (_selectedDistrict.isEmpty
-            ? 'اختر الحي'
+            ? pickDistrictLabel
             : formatDeliveryLocationTitle(
                 district: _selectedDistrict,
                 street: _mode == _LocationMode.current ? _streetName : null,
@@ -392,10 +425,21 @@ class _DeliveryLocationHeaderState extends State<DeliveryLocationHeader> {
                   ),
               ],
             ),
-            const Text(
-              obourCityName,
-              style: TextStyle(color: TakkaColors.muted),
-            ),
+            if (!_resolvingLocation &&
+                shouldShowNotServed(_outcome, _selectedDistrict))
+              const Text(
+                notServedMessage,
+                key: ValueKey('location-not-served'),
+                style: TextStyle(
+                  color: TakkaColors.secondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            else
+              const Text(
+                obourCityName,
+                style: TextStyle(color: TakkaColors.muted),
+              ),
           ],
         ),
       ),
@@ -562,7 +606,7 @@ class _DeliveryLocationSheetState extends State<_DeliveryLocationSheet> {
             _pickingCurrent = true;
             _pickingOther = false;
             _detectStatus =
-                'يبدو أنك خارج نطاق مدينة العبور. اختر الحي يدويًا إن كان التوصيل داخل العبور.';
+                'لسه مش بنوصل لمنطقتك. تقدر تتصفح عادي، واختار الحي لو التوصيل جوه العبور.';
           });
       }
     } catch (_) {
