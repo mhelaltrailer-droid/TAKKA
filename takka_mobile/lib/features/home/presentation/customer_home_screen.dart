@@ -11,7 +11,10 @@ import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
 import '../../../core/widgets/food_categories_strip.dart';
 import '../../../core/widgets/promo_carousel.dart';
+import '../../auth/presentation/custom_auth_screen.dart';
+import '../../auth/presentation/guest_auth_flow.dart';
 import '../../auth/presentation/guest_sign_up_prompt.dart';
+import '../../auth/presentation/guest_welcome_card.dart';
 import '../../cart/presentation/addresses_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../orders/presentation/my_orders_screen.dart';
@@ -389,9 +392,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               actions: [
                 if (widget.isGuest)
                   TextButton(
-                    onPressed: () => showGuestSignUpPrompt(context),
+                    onPressed: () => startGuestAuth(context, AuthMode.signIn),
                     child: const Text(
-                      'سجل الآن',
+                      'تسجيل دخول',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -413,13 +416,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     icon: const Icon(Icons.swap_horiz_rounded),
                     tooltip: 'إنشاء حساب مطبخ / العودة للمطبخ',
                   ),
-                IconButton(
-                  onPressed: widget.onSignOut,
-                  icon: Icon(
-                    widget.isGuest ? Icons.close_rounded : Icons.logout_rounded,
+                if (!widget.isGuest)
+                  IconButton(
+                    onPressed: widget.onSignOut,
+                    icon: const Icon(Icons.logout_rounded),
+                    tooltip: 'تسجيل الخروج',
                   ),
-                  tooltip: widget.isGuest ? 'العودة لتسجيل الدخول' : 'تسجيل الخروج',
-                ),
               ],
             ),
       body: Column(
@@ -470,6 +472,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          if (widget.isGuest) ...[
+            const GuestWelcomeCard(),
+            const SizedBox(height: 16),
+          ],
           FutureBuilder<List<PromoSlide>>(
             future: _promosFuture,
             builder: (context, promoSnapshot) {
@@ -554,14 +560,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             onSelect: _onCategorySelected,
           ),
           const SizedBox(height: 16),
-          _WelcomeCard(
-            title: widget.isGuest
-                ? 'أهلًا بك كزائر'
-                : 'أهلًا $displayName',
-            description: widget.isGuest
-                ? 'يمكنك استعراض المطابخ والأصناف والأسعار. للطلب أو أي خطوة أخرى سجّل كعميل.'
-                : 'تاكل ايه؟ للمطابخ القريبة حسب حيك، واستعراض المطابخ لكل المطابخ المتاحة.',
-          ),
+          if (!widget.isGuest)
+            _WelcomeCard(
+              title: 'أهلًا $displayName',
+              description:
+                  'تاكل ايه؟ للمطابخ القريبة حسب حيك، واستعراض المطابخ لكل المطابخ المتاحة.',
+            ),
           if (!widget.embeddedInShell && !widget.isGuest) ...[
             const SizedBox(height: 16),
             FilledButton.icon(
@@ -586,13 +590,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               },
               icon: const Icon(Icons.location_on_outlined),
               label: const Text('عناوين التوصيل'),
-            ),
-          ],
-          if (widget.isGuest) ...[
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => showGuestSignUpPrompt(context),
-              child: const Text('سجل الآن للمتابعة'),
             ),
           ],
           const SizedBox(height: 16),

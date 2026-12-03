@@ -10,16 +10,17 @@ import 'core/update/app_update_host.dart';
 import 'core/ui/friendly_error.dart';
 import 'features/auth/data/app_role.dart';
 import 'features/auth/data/app_role_cache.dart';
+import 'features/auth/data/guest_auth_intent.dart';
 import 'features/auth/data/mobile_me_service.dart';
 import 'features/auth/data/restored_home.dart';
 import 'features/auth/presentation/apply_pending_role_screen.dart';
-import 'features/auth/presentation/auth_flow_screen.dart';
 import 'features/auth/presentation/customer_become_kitchen_prompt.dart';
 import 'features/auth/presentation/guest_browse_shell.dart';
 import 'features/auth/presentation/role_setup_screen.dart';
 import 'features/auth/presentation/session_restore_views.dart';
 import 'core/ui/takka_skeletons.dart';
 import 'core/push/push_notification_service.dart';
+import 'features/courier/presentation/courier_hub_screen.dart';
 import 'features/home/presentation/kitchen_home_screen.dart';
 import 'features/kitchen_management/presentation/kitchen_onboarding_screen.dart';
 import 'features/orders/presentation/customer_shell_screen.dart';
@@ -176,12 +177,46 @@ class _AuthAwareHomeState extends State<_AuthAwareHome> {
 
   /// Customer chose kitchen at login and must complete onboarding.
   var _showKitchenOnboardingFromLogin = false;
-  var _guestBrowse = false;
+
+  /// Guest picked «مندوب سِكّة» while courier signup is open: open the courier
+  /// hub once after sign-in.
+  var _openCourierAfterAuth = false;
 
   @override
   void initState() {
     super.initState();
+    GuestAuthBridge.intent.addListener(_onGuestAuthIntent);
     unawaited(_loadCachedRole());
+  }
+
+  @override
+  void dispose() {
+    GuestAuthBridge.intent.removeListener(_onGuestAuthIntent);
+    super.dispose();
+  }
+
+  /// The guest chose a role on «هتستخدم تكّة إزاي؟». It is applied after auth
+  /// through the same pending-role path the old role screen used.
+  void _onGuestAuthIntent() {
+    final intent = GuestAuthBridge.intent.value;
+    if (intent == null || !mounted) return;
+    setState(() {
+      _pendingRole = intent.role;
+      _applyRoleFromLogin = true;
+      _openCourierAfterAuth = intent.openCourierAfterAuth;
+    });
+  }
+
+  void _openCourierHubIfRequested() {
+    if (!_openCourierAfterAuth) return;
+    _openCourierAfterAuth = false;
+    GuestAuthBridge.reset();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const CourierHubScreen()),
+      );
+    });
   }
 
   Future<void> _loadCachedRole() async {
@@ -194,15 +229,6 @@ class _AuthAwareHomeState extends State<_AuthAwareHome> {
     setState(() {
       _cachedRole = role;
       _cacheLoaded = true;
-    });
-  }
-
-  void _setPendingRole(AppRole role, {bool fromLogin = false}) {
-    setState(() {
-      _pendingRole = role;
-      if (fromLogin) {
-        _applyRoleFromLogin = true;
-      }
     });
   }
 
@@ -380,25 +406,11 @@ class _AuthAwareHomeState extends State<_AuthAwareHome> {
   Widget build(BuildContext context) {
     return ClerkAuthBuilder(
       signedOutBuilder: (context, authState) {
-        if (_guestBrowse) {
-          return GuestBrowseShell(
-            onExitGuest: () => setState(() => _guestBrowse = false),
-          );
-        }
-        return AuthFlowScreen(
-          selectedRole: _pendingRole,
-          onRoleSelected: (role) => _setPendingRole(role, fromLogin: true),
-          onGuestBrowse: () => setState(() => _guestBrowse = true),
-        );
+        // First open after install (and after sign-out): no questions, straight
+        // into guest browsing of the customer UI.
+        return const GuestBrowseShell();
       },
       signedInBuilder: (context, authState) {
-        if (_guestBrowse) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _guestBrowse) {
-              setState(() => _guestBrowse = false);
-            }
-          });
-        }
         final user = authState.client.user;
         final publicRole = user?.publicMetadata?['role']?.toString();
         final metadataRole = AppRoleX.fromApiValue(publicRole);
@@ -495,6 +507,7 @@ class _AuthAwareHomeState extends State<_AuthAwareHome> {
               onRoleSaved: _markRole,
             );
           case RestoredHome.customer:
+            _openCourierHubIfRequested();
             return _withRoleBanner(
               CustomerShellScreen(
                 displayName: displayName,
