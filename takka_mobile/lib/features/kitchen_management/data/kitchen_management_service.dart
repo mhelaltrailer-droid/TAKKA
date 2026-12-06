@@ -107,6 +107,39 @@ class KitchenManagementService {
     }
   }
 
+  /// Moves the kitchen pin without re-submitting the whole profile
+  /// (approval status is not touched).
+  Future<void> updateLocation({
+    required String sessionToken,
+    required String regionName,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final response = await http.patch(
+      _buildUri('/api/kitchen/profile'),
+      headers: {
+        'Authorization': 'Bearer $sessionToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'regionName': regionName,
+        'latitude': latitude,
+        'longitude': longitude,
+      }),
+    );
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String message = 'تعذر حفظ موقع المطبخ.';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map && body['error'] is String) {
+          message = body['error'] as String;
+        }
+      } catch (_) {}
+      throw Exception(message);
+    }
+  }
+
   Future<List<KitchenManagedMenuItem>> loadMenuItems({
     required String sessionToken,
   }) async {
@@ -423,6 +456,8 @@ class KitchenProfileData {
     required this.suspendedAt,
     required this.suspensionReason,
     required this.suspensionLevel,
+    this.latitude,
+    this.longitude,
   });
 
   factory KitchenProfileData.fromJson(Map<String, dynamic> json) {
@@ -455,6 +490,8 @@ class KitchenProfileData {
       suspendedAt: DateTime.tryParse(json['suspendedAt']?.toString() ?? ''),
       suspensionReason: json['suspensionReason']?.toString(),
       suspensionLevel: json['suspensionLevel']?.toString(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -479,6 +516,8 @@ class KitchenProfileData {
       suspendedAt: suspendedAt,
       suspensionReason: suspensionReason,
       suspensionLevel: suspensionLevel,
+      latitude: latitude,
+      longitude: longitude,
     );
   }
 
@@ -499,6 +538,8 @@ class KitchenProfileData {
   final DateTime? suspendedAt;
   final String? suspensionReason;
   final String? suspensionLevel;
+  final double? latitude;
+  final double? longitude;
 
   bool get isSuspended => suspendedAt != null;
   bool get canAcknowledgeSuspension =>
