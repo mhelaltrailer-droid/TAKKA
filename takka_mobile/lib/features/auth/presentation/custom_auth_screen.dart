@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clerk_auth/clerk_auth.dart' as clerk;
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
@@ -15,9 +17,17 @@ class CustomAuthScreen extends StatefulWidget {
   const CustomAuthScreen({
     super.key,
     this.initialMode = AuthMode.signIn,
+    @visibleForTesting this.debugStartOnForgotReset = false,
+    @visibleForTesting this.debugInitialEmail,
   });
 
   final AuthMode initialMode;
+
+  /// Test hook: open directly on the code / new-password step.
+  final bool debugStartOnForgotReset;
+
+  /// Test hook: prefill the email field.
+  final String? debugInitialEmail;
 
   @override
   State<CustomAuthScreen> createState() => _CustomAuthScreenState();
@@ -43,11 +53,21 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
   var _obscurePassword = true;
   var _obscureConfirmPassword = true;
   var _showPasskeySignIn = false;
+  DateTime? _resendAvailableAt;
+  Timer? _resendTicker;
 
   @override
   void initState() {
     super.initState();
     _mode = widget.initialMode;
+    final debugEmail = widget.debugInitialEmail;
+    if (debugEmail != null) {
+      _emailController.text = debugEmail;
+    }
+    if (widget.debugStartOnForgotReset) {
+      _forgotStep = _ForgotStep.reset;
+      _info = kForgotPasswordGenericInfo;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshPasskeySignInVisibility();
     });
@@ -61,6 +81,7 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _codeController.dispose();
+    _resendTicker?.cancel();
     super.dispose();
   }
 
@@ -391,7 +412,42 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
     }
   }
 
-  Future<void> _submitForgotEmail() async {
+  void _armResendCooldown([
+    Duration duration = const Duration(seconds: 45),
+  ]) {
+    _resendTicker?.cancel();
+    _resendAvailableAt = DateTime.now().add(duration);
+    _resendTicker = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {});
+      if (_resendSecondsLeft <= 0) {
+        timer.cancel();
+      }
+    });
+  }
+
+  int get _resendSecondsLeft {
+    final until = _resendAvailableAt;
+    if (until == null) {
+      return 0;
+    }
+    final seconds = until.difference(DateTime.now()).inSeconds;
+    return seconds > 0 ? seconds : 0;
+  }
+
+  void _dismissClerkSnackbars() {
+    _clearTransientErrors();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _clearTransientErrors();
+      }
+    });
+  }
+
+  Future<void> _submitForgotEmail({bool fromResend = false}) async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
       setState(() => _error = 'أدخل بريدًا إلكترونيًا صالحًا.');
@@ -402,7 +458,15 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
     setState(() {
       _isSubmitting = true;
       _error = null;
-      _info = null;
+      if (!fromResend) {
+        _info = null;
+      }
+    });
+
+    suppressForgotPasswordClerkSnackbars();
+    Object? streamedError;
+    final errorSub = authState.errorStream.listen((error) {
+      streamedError = error;
     });
 
     try {
@@ -415,29 +479,49 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
           );
         },
         onError: (error) {
-          if (mounted) {
-            setState(() => _error = _messageFromClerkError(error));
-          }
+          streamedError ??= error;
         },
       );
 
       if (!mounted) return;
-      if (_error != null) {
+      final error = streamedError;
+      if (!shouldContinueForgotPasswordAfterError(error)) {
+        setState(() => _error = friendlyErrorMessage(error));
         return;
       }
 
       setState(() {
         _forgotStep = _ForgotStep.reset;
-        _info = 'أرسلنا رمز إعادة التعيين إلى بريدك الإلكتروني.';
-        _codeController.clear();
-        _passwordController.clear();
-        _confirmPasswordController.clear();
+        _info = kForgotPasswordGenericInfo;
+        _error = null;
+        if (!fromResend) {
+          _codeController.clear();
+          _passwordController.clear();
+          _confirmPasswordController.clear();
+        }
       });
+      _armResendCooldown();
+      _dismissClerkSnackbars();
     } catch (error) {
-      if (mounted) {
+      if (!mounted) return;
+      if (shouldContinueForgotPasswordAfterError(error)) {
+        setState(() {
+          _forgotStep = _ForgotStep.reset;
+          _info = kForgotPasswordGenericInfo;
+          _error = null;
+          if (!fromResend) {
+            _codeController.clear();
+            _passwordController.clear();
+            _confirmPasswordController.clear();
+          }
+        });
+        _armResendCooldown();
+        _dismissClerkSnackbars();
+      } else {
         setState(() => _error = friendlyErrorMessage(error));
       }
     } finally {
+      await errorSub.cancel();
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
@@ -466,7 +550,12 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
     setState(() {
       _isSubmitting = true;
       _error = null;
-      _info = null;
+    });
+
+    suppressForgotPasswordClerkSnackbars();
+    Object? streamedError;
+    final errorSub = authState.errorStream.listen((error) {
+      streamedError = error;
     });
 
     try {
@@ -481,23 +570,29 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
           );
         },
         onError: (error) {
-          if (mounted) {
-            setState(() => _error = _messageFromClerkError(error));
-          }
+          streamedError ??= error;
         },
       );
 
       if (!mounted) return;
       if (authState.user != null) {
         await _finishAuthenticated(authState);
-      } else if (_error == null) {
-        setState(() => _error = 'تعذر إكمال إعادة تعيين كلمة المرور.');
+      } else {
+        final error = streamedError;
+        setState(() {
+          _error = error == null
+              ? 'تعذر إكمال إعادة تعيين كلمة المرور.'
+              : forgotPasswordResetErrorMessage(error);
+        });
+        _dismissClerkSnackbars();
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _error = friendlyErrorMessage(error));
+        setState(() => _error = forgotPasswordResetErrorMessage(error));
+        _dismissClerkSnackbars();
       }
     } finally {
+      await errorSub.cancel();
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
@@ -764,7 +859,7 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
         : showingSignUpVerify
             ? 'أرسلنا رمز التأكيد إلى بريدك الإلكتروني. أدخله لإكمال إنشاء الحساب.'
             : showingForgotReset
-                ? 'أدخل الرمز المرسل إلى ${_emailController.text.trim()} ثم اختر كلمة مرور جديدة.'
+                ? 'أدخل رمز التأكيد وكلمة المرور الجديدة.'
                 : isForgot
                     ? 'أدخل بريدك الإلكتروني وسنرسل رمزًا لإعادة تعيين كلمة المرور.'
                     : isSignUp
@@ -1074,7 +1169,28 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(hintText: '123456'),
+          decoration: const InputDecoration(hintText: kVerificationCodeHint),
+        ),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: (_isSubmitting || _resendSecondsLeft > 0)
+            ? null
+            : () => _submitForgotEmail(fromResend: true),
+        child: Text(
+          _resendSecondsLeft > 0
+              ? 'ابعت الرمز تاني ($_resendSecondsLeft)'
+              : 'ابعت الرمز تاني',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      TextButton(
+        onPressed: _isSubmitting
+            ? null
+            : () => _switchMode(AuthMode.signUp),
+        child: const Text(
+          'اعمل حساب جديد',
+          style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
       const SizedBox(height: 14),
@@ -1202,7 +1318,7 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.done,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(hintText: '123456'),
+          decoration: const InputDecoration(hintText: kVerificationCodeHint),
           onSubmitted: (_) {
             if (!_isSubmitting) onSubmit();
           },

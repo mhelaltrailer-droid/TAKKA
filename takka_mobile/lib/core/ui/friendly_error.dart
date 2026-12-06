@@ -4,6 +4,107 @@ import 'package:flutter/material.dart';
 const kFriendlyErrorMessage = '(حدث خطأ)';
 const kFriendlyRetryLabel = 'إعادة المحاولة';
 
+/// Shown after every forgot-password email submit, whether or not the account exists.
+const kForgotPasswordGenericInfo =
+    'لو الإيميل ده متسجّل عندنا، هيوصلك رمز تأكيد عليه خلال دقايق';
+
+/// Shown when a forgot-password code is wrong, expired, or the account is unknown.
+const kForgotPasswordInvalidCode = 'الرمز غلط أو انتهت صلاحيته';
+
+/// Hint for verification-code fields (must not look pre-filled).
+const kVerificationCodeHint = 'اكتب الرمز اللي وصلك';
+
+int _clerkSnackbarSuppressUntilMs = 0;
+
+/// Ignore Clerk's global snackbar for identifier-not-found / bad-code during
+/// the forgot-password flow (those errors are handled inline, without revealing
+/// whether the email is registered).
+void suppressForgotPasswordClerkSnackbars({
+  Duration duration = const Duration(seconds: 3),
+}) {
+  _clerkSnackbarSuppressUntilMs =
+      DateTime.now().millisecondsSinceEpoch + duration.inMilliseconds;
+}
+
+/// Test-only: clear the temporary snackbar gate.
+void resetForgotPasswordClerkSnackbarGate() {
+  _clerkSnackbarSuppressUntilMs = 0;
+}
+
+bool shouldSuppressForgotPasswordClerkSnackbar(Object error) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  if (now > _clerkSnackbarSuppressUntilMs) {
+    return false;
+  }
+  return isIdentifierNotFoundError(error) ||
+      isInvalidVerificationCodeError(error);
+}
+
+List<String> _clerkErrorCodes(Object error) {
+  if (error is! clerk.ClerkError) {
+    return const [];
+  }
+  final serverErrors = error.errors?.errors ?? [];
+  return [
+    for (final item in serverErrors)
+      if (item.code case final code?) code.toLowerCase(),
+  ];
+}
+
+String _clerkErrorHaystack(Object error) {
+  if (error is clerk.ClerkError) {
+    return [
+      error.toString(),
+      error.argument ?? '',
+      error.errors?.errorMessage ?? '',
+      ..._clerkErrorCodes(error),
+    ].join(' ').toLowerCase();
+  }
+  return error.toString().toLowerCase();
+}
+
+/// Clerk could not find an account for the identifier (email / username).
+bool isIdentifierNotFoundError(Object error) {
+  final codes = _clerkErrorCodes(error);
+  final haystack = _clerkErrorHaystack(error);
+  return codes.contains('form_identifier_not_found') ||
+      codes.contains('identifier_not_found') ||
+      haystack.contains("couldn't find your account") ||
+      haystack.contains('could not find your account') ||
+      haystack.contains("couldn't find an account") ||
+      haystack.contains('identifier not found');
+}
+
+/// Verification / reset code is wrong or expired.
+bool isInvalidVerificationCodeError(Object error) {
+  final codes = _clerkErrorCodes(error);
+  final haystack = _clerkErrorHaystack(error);
+  return codes.contains('form_code_incorrect') ||
+      codes.contains('form_code_expired') ||
+      codes.contains('verification_failed') ||
+      haystack.contains('incorrect code') ||
+      haystack.contains('invalid code') ||
+      haystack.contains('is incorrect') ||
+      haystack.contains('code has expired') ||
+      haystack.contains('expired code') ||
+      haystack.contains('verification code');
+}
+
+/// Forgot-password email step: keep going (same generic copy) when Clerk
+/// reports an unknown account. Network / other failures stay failures.
+bool shouldContinueForgotPasswordAfterError(Object? error) {
+  return error == null || isIdentifierNotFoundError(error);
+}
+
+/// Inline message for a failed code / new-password attempt.
+String forgotPasswordResetErrorMessage(Object error) {
+  if (isIdentifierNotFoundError(error) ||
+      isInvalidVerificationCodeError(error)) {
+    return kForgotPasswordInvalidCode;
+  }
+  return friendlyErrorMessage(error);
+}
+
 /// True for raw network/Clerk/exception dumps that must never reach customers.
 bool isTechnicalErrorMessage(String message) {
   final lower = message.toLowerCase();
@@ -64,18 +165,17 @@ String friendlyErrorMessage([Object? error]) {
 
 /// Map Clerk API / SDK errors to short Arabic copy for auth forms.
 String clerkUserFacingMessage(clerk.ClerkError error) {
-  final serverErrors = error.errors?.errors ?? [];
-  final codes = <String>[
-    for (final item in serverErrors)
-      if (item.code case final code?) code.toLowerCase(),
-  ];
-  final haystack = [
-    error.toString(),
-    error.argument ?? '',
-    error.errors?.errorMessage ?? '',
-    ...codes,
-  ].join(' ').toLowerCase();
+  final codes = _clerkErrorCodes(error);
+  final haystack = _clerkErrorHaystack(error);
 
+  if (isIdentifierNotFoundError(error)) {
+    return 'بيانات الدخول غير صحيحة. تأكد من الإيميل وكلمة المرور.';
+  }
+  if (codes.contains('form_password_incorrect') ||
+      (haystack.contains('password') &&
+          (haystack.contains('incorrect') || haystack.contains('is invalid')))) {
+    return 'كلمة المرور غير صحيحة.';
+  }
   if (codes.contains('form_identifier_exists') ||
       haystack.contains('already been taken') ||
       haystack.contains('is taken') ||
@@ -119,8 +219,8 @@ String clerkUserFacingMessage(clerk.ClerkError error) {
   if (raw.isNotEmpty &&
       !isTechnicalErrorMessage(raw) &&
       raw.length <= 120 &&
-      // Prefer Arabic app copy; keep short non-technical Clerk messages only as fallback.
-      !RegExp(r'^[A-Za-z0-9 ,.\-!?]+$').hasMatch(raw)) {
+      // Never leak English Clerk copy; keep only already-Arabic messages.
+      RegExp(r'[\u0600-\u06FF]').hasMatch(raw)) {
     return raw;
   }
 

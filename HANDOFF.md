@@ -490,6 +490,10 @@ Owner decisions: the app opens as a **guest on the customer UI** with no questio
 - **Owner steps:** merge #39, wait for Render to redeploy (`prisma db push` adds the table, no new env vars), then merge #40 and build a new APK. No APK has been built from these PRs yet.
 - **Not verified on a real phone:** the first-open location prompt, the auto-opened picker, and the full sign-up path after the role picker (covered by unit/widget tests only).
 
+## 7.17 Forgot-password generic reply (6 Dec 2026)
+
+Forgot-password no longer reveals whether an email is registered: after submit the app always shows «لو الإيميل ده متسجّل عندنا، هيوصلك رمز تأكيد عليه خلال دقايق» and the code step; a wrong, expired, or unknown-account code shows «الرمز غلط أو انتهت صلاحيته». Clerk's English account-not-found snackbar is suppressed in this flow (sign-up «email already used» is unchanged). Needs a new APK after merge.
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
