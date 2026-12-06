@@ -496,7 +496,7 @@ Forgot-password no longer reveals whether an email is registered: after submit t
 
 - **Merged:** #41 squash-merged 6 Dec 2026 13:38 Africa/Cairo as `0891403`. Follow-up on `main` bumped `takka_mobile` from the on-git `1.0.1+4` (the uncommitted 1.0.2+5 APK) to **1.0.3+6**. Release-signed arm64 APK: `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`.
 
-## 7.18 Pin map for delivery address and kitchen location (6 Dec 2026, PR #PRNUM, unmerged)
+## 7.18 Pin map for delivery address and kitchen location (6 Dec 2026, PR #42, unmerged)
 
 Tester in Nasr City (outside Obour) saw two contradicting messages and no map, so the address could not be fixed (server also rejected coords outside the service area). Now one shared flow:
 
