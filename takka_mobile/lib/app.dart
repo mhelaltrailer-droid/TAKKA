@@ -136,6 +136,9 @@ Future<void> _handleClerkError(BuildContext context, Object error) async {
   if (!context.mounted) {
     return;
   }
+  if (shouldSuppressForgotPasswordClerkSnackbar(error)) {
+    return;
+  }
   showFriendlyError(
     context,
     error: error,
