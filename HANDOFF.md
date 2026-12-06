@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 3 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 6 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -10,7 +10,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 Takka (تكّة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
-Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#34** (`5ba217a`, 3 Dec 2026). A new test APK `1.0.1+4` was built from that SHA (box path and notes in §7.14); it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Release signing is wired in the Gradle signing PR (§7.7): local/CI builds use `android/key.properties` or `TAKKA_KEYSTORE_*` / `KEYSTORE_*` env vars, and fall back to the debug key with a warning if no keystore is configured. A release-signed test APK is noted in §7.7 once verified. Installing a release-signed APK requires uninstalling any debug-signed build first. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
+Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#41** (`0891403`, 6 Dec 2026), which also includes merged **#39** (`d3ddc58`) and **#40** (`4acf6ac`). Latest release-signed APK is **1.0.3+6** (forgot-password fix, §7.17; box path `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`). An earlier signed `1.0.2+5` was built from `#40` without a pubspec bump. A previous test APK `1.0.1+4` from **#34** (`5ba217a`, 3 Dec 2026) is noted in §7.14; it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Release signing is wired in the Gradle signing PR (§7.7): local/CI builds use `android/key.properties` or `TAKKA_KEYSTORE_*` / `KEYSTORE_*` env vars, and fall back to the debug key with a warning if no keystore is configured. A release-signed test APK is noted in §7.7 once verified. Installing a release-signed APK requires uninstalling any debug-signed build first. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
 Repo: https://github.com/mhelaltrailer-droid/TAKKA  
 The repo is **public** for launch and kitchen recruitment; it may go private later.
@@ -481,18 +481,20 @@ The scaffolding from PR #2 already existed (token endpoint, `DevicePushToken`, `
 - **Owner steps:** on the Render service `takka-app` set `TAKKA_FIREBASE_SERVICE_ACCOUNT_JSON` (the full service-account JSON; never in chat or git) and redeploy. Install an APK built with the Firebase file; tokens register after sign-in (Android 13+ asks for notification permission).
 - **Not yet verified on a real phone/server:** end-to-end delivery. A local check only confirmed the service account can obtain a Google OAuth token. No push was sent.
 
-## 7.16 Guest-first start, role picker and «سيب رقمك» for couriers (3 Dec 2026, owner approved, PRs #39 and #40, unmerged)
+## 7.16 Guest-first start, role picker and «سيب رقمك» for couriers (3 Dec 2026, PRs #39 and #40, merged)
 
 Owner decisions: the app opens as a **guest on the customer UI** with no questions; courier signup stays **closed** but «مندوب سِكّة» is a visible card that collects interest instead.
 
 - **#39 (admin/API, merge first):** additive table `CourierInterest` (`name`, `phone` unique normalized, `vehicleType`, `area?`, `createdAt`, `contacted`). Public `POST /api/mobile/courier-interest` (validation, vehicle must be an admin-enabled type, rate limit 8/h per IP and 3/h per phone, honeypot, same success for a repeated phone) and public `GET /api/mobile/courier-policy` (`courierSignupEnabled`, `enabledVehicleTypes` + labels only). Admin page `/dashboard/admin/couriers/interest` («عايزين يشتغلوا مناديب»: list, counts, «اتكلّمنا معاه» toggle), linked from the couriers nav and the main admin page. Both public values remain edited at `/dashboard/admin/sekka-policy`.
 - **#40 (Flutter, needs #39 deployed):** first open goes straight to `GuestBrowseShell` (`AuthFlowScreen` removed). The delivery header says «اختار الحي» and opens the admin-defined district picker once when GPS is outside Obour, denied or unclear; outside Obour it shows «لسه مش بنوصل لمنطقتك» and browsing stays open. Guest home has a welcome card with «تسجيل دخول» and «إنشاء حساب» side by side; the guest «register first» prompt has the same two buttons. Either one opens «هتستخدم تكّة إزاي؟» (عميل / مطبخ / مندوب سِكّة, «تقدر تغيّر اختيارك في أي وقت») and then Clerk sign-in or sign-up; the role is saved afterwards through the existing pending-role path and `/api/mobile/role`. The courier card shows «سِكّة جاية قريب 🛵» (name, Egyptian mobile, admin-enabled vehicle types, «سجّلني») while signup is closed, and goes to sign-in/up and then the existing courier hub when it is open. Courier accounts are customer accounts.
-- **Owner steps:** merge #39, wait for Render to redeploy (`prisma db push` adds the table, no new env vars), then merge #40 and build a new APK. No APK has been built from these PRs yet.
+- **Merged:** #39 squash-merged 3 Dec 2026 15:15 Africa/Cairo as `d3ddc58`; #40 squash-merged 15:20 as `4acf6ac`. A release-signed APK **1.0.2+5** was built from `4acf6ac` (pubspec on git was still `1.0.1+4`; flags `--build-name 1.0.2 --build-number 5`). Latest signed APK is **1.0.3+6**, which also includes #41 — see §7.17.
 - **Not verified on a real phone:** the first-open location prompt, the auto-opened picker, and the full sign-up path after the role picker (covered by unit/widget tests only).
 
-## 7.17 Forgot-password generic reply (6 Dec 2026)
+## 7.17 Forgot-password generic reply (6 Dec 2026, PR #41, merged)
 
-Forgot-password no longer reveals whether an email is registered: after submit the app always shows «لو الإيميل ده متسجّل عندنا، هيوصلك رمز تأكيد عليه خلال دقايق» and the code step; a wrong, expired, or unknown-account code shows «الرمز غلط أو انتهت صلاحيته». Clerk's English account-not-found snackbar is suppressed in this flow (sign-up «email already used» is unchanged). Needs a new APK after merge.
+Forgot-password no longer reveals whether an email is registered: after submit the app always shows «لو الإيميل ده متسجّل عندنا، هيوصلك رمز تأكيد عليه خلال دقايق» and the code step; a wrong, expired, or unknown-account code shows «الرمز غلط أو انتهت صلاحيته». Clerk's English account-not-found snackbar is suppressed in this flow (sign-up «email already used» is unchanged).
+
+- **Merged:** #41 squash-merged 6 Dec 2026 13:38 Africa/Cairo as `0891403`. Follow-up on `main` bumped `takka_mobile` from the on-git `1.0.1+4` (the uncommitted 1.0.2+5 APK) to **1.0.3+6**. Release-signed arm64 APK: `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`.
 
 ## 8. Next steps
 
