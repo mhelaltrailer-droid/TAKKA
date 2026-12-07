@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 6 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 7 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -10,7 +10,7 @@ This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) co
 
 Takka (تكّة) is a marketplace for homemade food in **Obour City (مدينة العبور), Egypt**. Home kitchens sell to neighbors. Brand colors: orange `#E8742A`, terracotta `#B3541E`, cream `#F6EDE0`.
 
-Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#41** (`0891403`, 6 Dec 2026), which also includes merged **#39** (`d3ddc58`) and **#40** (`4acf6ac`). Latest release-signed APK is **1.0.3+6** (forgot-password fix, §7.17; box path `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`). An earlier signed `1.0.2+5` was built from `#40` without a pubspec bump. A previous test APK `1.0.1+4` from **#34** (`5ba217a`, 3 Dec 2026) is noted in §7.14; it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Release signing is wired in the Gradle signing PR (§7.7): local/CI builds use `android/key.properties` or `TAKKA_KEYSTORE_*` / `KEYSTORE_*` env vars, and fall back to the debug key with a warning if no keystore is configured. A release-signed test APK is noted in §7.7 once verified. Installing a release-signed APK requires uninstalling any debug-signed build first. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
+Current phase: recruit kitchens and prepare a **public launch on Tuesday 29 Dec 2026**. Latest **code** on `main` is squash-merge **#43** (`09a06a6`, 7 Dec 2026), which includes merged **#42** (`eb85a70`) and earlier **#39–#41**. Latest release-signed APK is **1.0.3+6** (forgot-password fix, §7.17; box path `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`). An earlier signed `1.0.2+5` was built from `#40` without a pubspec bump. A previous test APK `1.0.1+4` from **#34** (`5ba217a`, 3 Dec 2026) is noted in §7.14; it is debug-signed. The previously shared Drive APK remains https://drive.google.com/file/d/1MtMa8IemLFcJG62IABzdkblTHjp_l2mL/view?usp=drivesdk until the 3 Dec file is uploaded. Release signing is wired in the Gradle signing PR (§7.7): local/CI builds use `android/key.properties` or `TAKKA_KEYSTORE_*` / `KEYSTORE_*` env vars, and fall back to the debug key with a warning if no keystore is configured. A release-signed test APK is noted in §7.7 once verified. Installing a release-signed APK requires uninstalling any debug-signed build first. The Play **upload** keystore itself was created on 1 Dec 2026 (see §7.7). That APK already includes reorder («اطلب تاني»), FCM scaffolding, and the complaint flow. Marketing is organic only (no paid ads) unless the owner later approves paid posts. Launch roadmap: §7.8.
 
 Repo: https://github.com/mhelaltrailer-droid/TAKKA  
 The repo is **public** for launch and kitchen recruitment; it may go private later.
@@ -509,7 +509,7 @@ Tester in Nasr City (outside Obour) saw two contradicting messages and no map, s
 - **Version:** `takka_mobile` 1.0.4+7. Tests: `test/location_pin_test.dart` (bounds, disabled confirm outside, messages, drag, picker flow); full `flutter test` 107/107.
 - **Merged:** #42 squash-merged 7 Dec 2026 as `eb85a70` (`eb85a703ada298a565978e2aa7db2593234a59b1`).
 
-## 7.19 Checkout payment breakdown and phone-hint removal (7 Dec 2026, PR #43, unmerged)
+## 7.19 Checkout payment breakdown and phone-hint removal (7 Dec 2026, PR #43, merged)
 
 Small customer-checkout UI only (no APK, no business-rule change). The deposit cap stays 60%. The courier (the kitchen's own or سِكّة) never holds food money.
 
@@ -520,6 +520,19 @@ Small customer-checkout UI only (no APK, no business-rule change). The deposit c
   - **الباقي:** Y جنيه (quote/cart subtotal − deposit). Pickup note: «تدفعه للمطبخ وإنت بتستلم، كاش أو تحويل». Delivery note: «بيتحوّل للمطبخ لما الأوردر يجهز».
 - Flutter `CheckoutQuote` now parses the quote's `subtotal` and `deposit` fields (the API already returned them).
 - Does not change address/map files from PR #42 (now §7.18, merged). This section is numbered §7.19 so it no longer clashes with #42.
+- **Merged:** #43 squash-merged 7 Dec 2026 as `09a06a6` (`09a06a65c9e3e3c8f757982d120eada16da652cf`). Flutter UI + HANDOFF only; no APK and no Render deploy.
+
+## 7.20 Social scheduling: Metricool (7 Dec 2026)
+
+The owner chose **Metricool** to schedule posts on the official Facebook page, Instagram, and TikTok (free plan: one brand, up to 20 scheduled posts/month, 30-day analytics). It was picked because it has a connector the assistant can use directly (cheaper and safer than browser automation) and puts all three platforms in one place. Paid Starter (from $20/month) only if we outgrow 20 posts.
+
+Fallback if the 20-post cap is hit: **Meta Business Suite** (free, unlimited scheduling for the Facebook page and Instagram).
+
+Facebook group posts stay manual: no tool can publish inside Facebook groups. The group name is «ملتقى الأكل البيتي – مدينة العبور» (at launch: «ملتقى الأكل البيتي × تكّة»).
+
+Flow: the owner creates the accounts on his phone and saves logins to the vault; then Metricool is connected and the 10-post calendar in `/workspace/takka/marketing/social-content-pack.md` is loaded as scheduled drafts. Nothing publishes without the owner's approval.
+
+The 29 Dec launch post uses the slogan «أكلك على تكّة، وطلبك على سِكّة».
 
 ## 8. Next steps
 
@@ -708,6 +721,9 @@ Free tiers are enough at first for Clerk, Cloudflare R2, Pusher, FCM, and Sentry
 - Launch roadmap and budget (target 29 Dec 2026): §7.8
 - Checkout quote N+1 (PR #36, 3 Dec 2026, unmerged): §7.9
 - Courier role and «سِكّة» (renamed 2 Dec 2026 from «وصّلّي حاجة»): §7.10 and `docs/wasselli-7aga-spec.md`
+- Social scheduling (Metricool, 7 Dec 2026) and Facebook group «ملتقى الأكل البيتي – مدينة العبور»: §7.20
+- Checkout payment breakdown and phone-hint removal (PR #43, merged `09a06a6`): §7.19
+- Pin map for address and kitchen location (PR #42, merged `eb85a70`): §7.18
 - Competitor screenshots analysis, Tablya (2 Dec 2026, ideas ranked, quick wins, clean-room note): `docs/competitor-screens-analysis.md`
 - WhatsApp AI support agent (2 Dec 2026, post-launch plan): `docs/whatsapp-ai-agent-spec.md`
 - Deferred FCM/alert, in-app update, and paid-launch notes (22 Nov 2026, updated 1 Dec): §8.2
