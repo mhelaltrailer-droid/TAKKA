@@ -17,6 +17,7 @@ import { districtSortOrder } from "@/lib/district-order";
 import { assertObourLocation } from "@/lib/districts";
 import { KITCHEN_COORDS_REQUIRED } from "@/lib/kitchen-onboarding-copy";
 import { isValidLatLng } from "@/lib/maps";
+import { storedCoordinatesError } from "@/lib/service-area-store";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
 import {
   normalizeDocumentFileUrl,
@@ -127,11 +128,20 @@ export async function POST(request: Request) {
     const longitude =
       typeof payload.longitude === "number" ? payload.longitude : null;
 
-    if (!isValidLatLng(latitude, longitude)) {
+    if (
+      latitude == null ||
+      longitude == null ||
+      !isValidLatLng(latitude, longitude)
+    ) {
       return NextResponse.json(
         { error: KITCHEN_COORDS_REQUIRED },
         { status: 400 },
       );
+    }
+
+    const coordinateError = await storedCoordinatesError(latitude, longitude);
+    if (coordinateError) {
+      return NextResponse.json({ error: coordinateError }, { status: 400 });
     }
 
     const instapayLink = parseInstapayLink(payload.instapayLink);
@@ -273,6 +283,80 @@ export async function POST(request: Request) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "تعذر حفظ بيانات المطبخ.";
+
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+/**
+ * Moves the kitchen pin (and its district) after registration. Unlike POST it
+ * does not touch approval status, availability, documents or payment data.
+ */
+export async function PATCH(request: Request) {
+  try {
+    const user = await requireAuth();
+    const payload = (await request.json()) as Pick<
+      KitchenProfilePayload,
+      "regionName" | "latitude" | "longitude"
+    >;
+
+    const kitchen = await db.kitchen.findUnique({
+      where: { ownerUserId: user.appUserId },
+      select: { id: true, cityName: true },
+    });
+    if (!kitchen) {
+      return NextResponse.json(
+        { error: "لسه ما سجلتش مطبخ." },
+        { status: 404 },
+      );
+    }
+
+    const latitude =
+      typeof payload.latitude === "number" ? payload.latitude : null;
+    const longitude =
+      typeof payload.longitude === "number" ? payload.longitude : null;
+    if (
+      latitude == null ||
+      longitude == null ||
+      !isValidLatLng(latitude, longitude)
+    ) {
+      return NextResponse.json(
+        { error: KITCHEN_COORDS_REQUIRED },
+        { status: 400 },
+      );
+    }
+    const coordinateError = await storedCoordinatesError(latitude, longitude);
+    if (coordinateError) {
+      return NextResponse.json({ error: coordinateError }, { status: 400 });
+    }
+
+    const cityName = kitchen.cityName || OBOUR_CITY_NAME;
+    const regionName = payload.regionName?.trim() ?? "";
+    const locationError = await assertObourLocation(cityName, regionName);
+    if (locationError) {
+      return NextResponse.json({ error: locationError }, { status: 400 });
+    }
+
+    const region = await db.region.upsert({
+      where: { cityName_regionName: { cityName, regionName } },
+      update: { isActive: true },
+      create: {
+        cityName,
+        regionName,
+        isActive: true,
+        sortOrder: districtSortOrder(regionName),
+      },
+    });
+
+    await db.kitchen.update({
+      where: { id: kitchen.id },
+      data: { latitude, longitude, regionId: region.id },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "تعذر حفظ موقع المطبخ.";
 
     return NextResponse.json({ error: message }, { status: 500 });
   }

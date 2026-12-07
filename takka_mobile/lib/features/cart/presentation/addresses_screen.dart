@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/location/obour_areas.dart';
 import '../../../core/location/obour_location_picker.dart';
+import '../../../core/location/pin_zone.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/friendly_error.dart';
 import '../../../core/ui/takka_error_retry.dart';
@@ -34,6 +35,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
     regionName: '',
   );
   var _isDefault = true;
+  var _pickerGeneration = 0;
   var _saving = false;
   String? _error;
 
@@ -64,6 +66,15 @@ class _AddressesScreenState extends State<AddressesScreen> {
     );
     if (locationError != null) {
       setState(() => _error = locationError);
+      return;
+    }
+    final pinBlocked = pinBlockedHint(
+      PinSubject.delivery,
+      _location.latitude,
+      _location.longitude,
+    );
+    if (pinBlocked != null) {
+      setState(() => _error = pinBlocked);
       return;
     }
     if (_labelController.text.trim().isEmpty ||
@@ -109,6 +120,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           regionName: '',
         );
         _isDefault = false;
+        _pickerGeneration++;
         _addressesFuture = _loadAddresses();
       });
     } catch (error) {
@@ -119,6 +131,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
       }
     }
   }
+
+  String? get _pinBlocked => pinBlockedHint(
+        PinSubject.delivery,
+        _location.latitude,
+        _location.longitude,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +179,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   ),
                   const SizedBox(height: 12),
                   ObourLocationPicker(
+                    key: ValueKey(_pickerGeneration),
                     initialRegionName: _location.regionName,
                     onChanged: (selection) {
                       setState(() => _location = selection);
@@ -190,7 +209,16 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     },
                     title: const Text('تعيين كعنوان افتراضي'),
                   ),
-                  if (_error != null)
+                  if (_pinBlocked != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _pinBlocked!,
+                        key: const Key('address_pin_blocked'),
+                        style: const TextStyle(color: Color(0xFFC62828)),
+                      ),
+                    )
+                  else if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
@@ -199,7 +227,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       ),
                     ),
                   FilledButton(
-                    onPressed: _saving ? null : _save,
+                    onPressed: _saving || _pinBlocked != null ? null : _save,
                     child: Text(
                       _saving
                           ? 'جارٍ الحفظ...'

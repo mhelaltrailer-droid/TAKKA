@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/kitchen/kitchen_onboarding_copy.dart';
 import '../../../core/location/obour_areas.dart';
 import '../../../core/location/obour_location_picker.dart';
+import '../../../core/location/pin_zone.dart';
 import '../../../core/network/mobile_upload_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/friendly_error.dart';
@@ -57,6 +58,8 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
   String? _rejectionReason;
   bool _hasServerProfile = false;
   String? _uploadingPurpose;
+  bool _locationDirty = false;
+  bool _savingLocation = false;
 
   bool _isHttpImageUrl(String? value) {
     final v = value?.trim() ?? '';
@@ -146,6 +149,8 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
     _location = ObourLocationSelection(
       cityName: obourCityName,
       regionName: profile.regionName,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
     );
   }
 
@@ -263,8 +268,16 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
         lat >= -90 &&
         lat <= 90 &&
         lng >= -180 &&
-        lng <= 180;
+        lng <= 180 &&
+        isInsideObour(lat, lng);
   }
+
+  /// Hint when the saved/drafted pin is outside Obour (null when fine/absent).
+  String? get _pinBlocked => pinBlockedHint(
+        PinSubject.kitchen,
+        _location.latitude,
+        _location.longitude,
+      );
 
   bool _validateCurrentStep() {
     if (_step == 1) {
@@ -288,7 +301,7 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
       }
       if (!_hasValidKitchenCoords()) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(kitchenCoordsRequired)),
+          SnackBar(content: Text(_pinBlocked ?? kitchenCoordsRequired)),
         );
         return false;
       }
@@ -311,18 +324,28 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
                   child: Column(
                     children: [
                       _buildProgress(),
+                      // Fixed header under the progress bar so the title is
+                      // never drawn or scrolled under it.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            kitchenOnboardingSteps[_step - 1].title,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.6,
+                                ),
+                          ),
+                        ),
+                      ),
                       Expanded(
                         child: ListView(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                           children: [
-                            Text(
-                              kitchenOnboardingSteps[_step - 1].title,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 16),
                             if (_step == 1) ..._buildStep1(),
                             if (_step == 2) ..._buildStep2(),
                             if (_step == 3) ..._buildStep3(),
@@ -339,6 +362,112 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
 
   Widget _buildStatusGate() {
     final status = _approvalStatus;
+    final card = _buildStatusCard(status);
+    if (status == 'PENDING' || status == 'APPROVED') {
+      return ListView(
+        children: [
+          card,
+          _buildLocationEditCard(),
+        ],
+      );
+    }
+    return card;
+  }
+
+  /// Lets a registered kitchen move its pin without re-submitting for review.
+  Widget _buildLocationEditCard() {
+    final canSave = _locationDirty &&
+        !_savingLocation &&
+        _hasValidKitchenCoords() &&
+        _location.regionName.isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'موقع المطبخ',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'لو الدبوس مش على مكان مطبخك بالظبط، عدّله من هنا. تعديل الموقع مش بيرجّع المطبخ للمراجعة.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: TakkaColors.muted,
+                      height: 1.5,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              ObourLocationPicker(
+                initialRegionName: _location.regionName,
+                initialLatitude: _location.latitude,
+                initialLongitude: _location.longitude,
+                coordsRequired: true,
+                subject: PinSubject.kitchen,
+                onChanged: (selection) {
+                  setState(() {
+                    _location = selection;
+                    _locationDirty = true;
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('kitchen_location_save'),
+                onPressed: canSave ? _saveLocation : null,
+                child: _savingLocation
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('حفظ الموقع'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveLocation() async {
+    final lat = _location.latitude;
+    final lng = _location.longitude;
+    if (lat == null || lng == null) {
+      return;
+    }
+    setState(() => _savingLocation = true);
+    try {
+      final authState = ClerkAuth.of(context, listen: false);
+      final token = await authState.sessionToken();
+      await _service.updateLocation(
+        sessionToken: token.jwt,
+        regionName: _location.regionName,
+        latitude: lat,
+        longitude: lng,
+      );
+      if (!mounted) return;
+      setState(() => _locationDirty = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ موقع المطبخ')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showFriendlyError(context, error: error);
+    } finally {
+      if (mounted) {
+        setState(() => _savingLocation = false);
+      }
+    }
+  }
+
+  Widget _buildStatusCard(String? status) {
     if (status == 'PENDING') {
       return _statusCard(
         color: const Color(0xFFFFF8E1),
@@ -482,6 +611,7 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
               initialLatitude: _location.latitude,
               initialLongitude: _location.longitude,
               coordsRequired: true,
+              subject: PinSubject.kitchen,
               onChanged: (selection) {
                 setState(() => _location = selection);
                 _saveDraft();
@@ -818,7 +948,7 @@ class _KitchenOnboardingScreenState extends State<KitchenOnboardingScreen> {
 
     if (!_hasValidKitchenCoords()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(kitchenCoordsRequired)),
+        SnackBar(content: Text(_pinBlocked ?? kitchenCoordsRequired)),
       );
       return;
     }

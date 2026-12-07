@@ -7,16 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/location/maps_links.dart';
+import '../../../core/location/pin_map_screen.dart';
 
-class DeliveryCoords {
-  const DeliveryCoords({
-    required this.latitude,
-    required this.longitude,
-  });
-
-  final double latitude;
-  final double longitude;
-}
+export '../../../core/location/pin_map_screen.dart' show DeliveryCoords;
 
 /// Full-screen map to detect / search / drag-confirm a delivery pin.
 class DeliveryLocationPickerScreen extends StatefulWidget {

@@ -4,6 +4,8 @@ import 'package:geolocator/geolocator.dart';
 import '../theme/app_theme.dart';
 import 'obour_areas.dart';
 import 'obour_geofence.dart';
+import 'pin_map_screen.dart';
+import 'pin_zone.dart';
 
 class ObourLocationSelection {
   const ObourLocationSelection({
@@ -28,6 +30,7 @@ class ObourLocationPicker extends StatefulWidget {
     required this.onChanged,
     this.showDetectButton = true,
     this.coordsRequired = false,
+    this.subject = PinSubject.delivery,
   });
 
   final String initialRegionName;
@@ -36,6 +39,9 @@ class ObourLocationPicker extends StatefulWidget {
   final ValueChanged<ObourLocationSelection> onChanged;
   final bool showDetectButton;
   final bool coordsRequired;
+
+  /// Only changes the wording of the pin messages.
+  final PinSubject subject;
 
   @override
   State<ObourLocationPicker> createState() => _ObourLocationPickerState();
@@ -55,8 +61,15 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
     super.initState();
     _regionName =
         widget.initialRegionName.isEmpty ? null : widget.initialRegionName;
-    _latitude = widget.initialLatitude;
-    _longitude = widget.initialLongitude;
+    final startLat = widget.initialLatitude;
+    final startLng = widget.initialLongitude;
+    // A saved pin outside Obour is not trusted: the person must set it again.
+    if (startLat != null &&
+        startLng != null &&
+        isInsideObour(startLat, startLng)) {
+      _latitude = startLat;
+      _longitude = startLng;
+    }
     _loadDistricts();
   }
 
@@ -83,6 +96,50 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
     );
   }
 
+  /// Opens the pin map. Returns without changes if the person backs out.
+  Future<void> _openMap({
+    required double latitude,
+    required double longitude,
+    bool gpsWasOutside = false,
+  }) async {
+    final result = await Navigator.of(context).push<DeliveryCoords>(
+      MaterialPageRoute(
+        builder: (_) => ObourPinMapScreen(
+          subject: widget.subject,
+          initialLatitude: latitude,
+          initialLongitude: longitude,
+          gpsWasOutside: gpsWasOutside,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    final detected = detectObourDistrict(result.latitude, result.longitude);
+    setState(() {
+      _latitude = result.latitude;
+      _longitude = result.longitude;
+      _status = null;
+      final name = detected.districtName;
+      if (detected.status == ObourDetectStatus.district &&
+          name != null &&
+          _districts.contains(name)) {
+        _regionName = name;
+      }
+    });
+    _emit();
+  }
+
+  /// «اختار على الخريطة» — needs no GPS or permission.
+  Future<void> _chooseOnMap() {
+    final lat = _latitude;
+    final lng = _longitude;
+    if (lat != null && lng != null) {
+      return _openMap(latitude: lat, longitude: lng);
+    }
+    final center = pinStartCenter(_regionName);
+    return _openMap(latitude: center.lat, longitude: center.lng);
+  }
+
   Future<void> _detectLocation() async {
     setState(() {
       _detecting = true;
@@ -92,7 +149,8 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        setState(() => _status = 'فعّل خدمة الموقع من إعدادات الجهاز.');
+        setState(() => _status =
+            'خدمة الموقع مقفولة. فعّلها أو اضغط «اختار على الخريطة».');
         return;
       }
 
@@ -103,7 +161,8 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
 
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
-        setState(() => _status = 'تعذر الحصول على إذن الموقع. اختر الحي يدويًا.');
+        setState(() => _status =
+            'مفيش إذن للموقع. اضغط «اختار على الخريطة» وحدّد المكان بنفسك.');
         return;
       }
 
@@ -113,43 +172,119 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
         ),
       );
 
-      final detected =
-          detectObourDistrict(position.latitude, position.longitude);
-      String? nextRegion = _regionName;
-      String status;
-
-      switch (detected.status) {
-        case ObourDetectStatus.district:
-          final name = detected.districtName!;
-          if (_districts.contains(name)) {
-            nextRegion = name;
-            status = 'تم تحديد الحي: $name';
-          } else {
-            status =
-                'تم تحديد موقعك بالقرب من «$name». اختر الحي يدويًا.';
-          }
-        case ObourDetectStatus.cityOnly:
-          status =
-              'أنت داخل مدينة العبور، لكن الحي غير واضح. اختر الحي يدويًا.';
-        case ObourDetectStatus.outsideCity:
-          status =
-              'يبدو أنك خارج نطاق مدينة العبور. اختر الحي يدويًا إن كان التوصيل داخل العبور.';
+      if (!mounted) return;
+      if (isInsideObour(position.latitude, position.longitude)) {
+        await _openMap(
+          latitude: position.latitude,
+          longitude: position.longitude,
+        );
+      } else {
+        final center = pinStartCenter(_regionName);
+        await _openMap(
+          latitude: center.lat,
+          longitude: center.lng,
+          gpsWasOutside: true,
+        );
       }
-
-      setState(() {
-        _latitude = position.latitude;
-        _longitude = position.longitude;
-        _regionName = nextRegion;
-        _status = status;
-      });
-      _emit();
     } catch (_) {
-      setState(() => _status = 'تعذر تحديد الموقع. اختر الحي يدويًا.');
+      if (mounted) {
+        setState(() => _status =
+            'تعذر تحديد موقعك. اضغط «اختار على الخريطة» وحدّد المكان بنفسك.');
+      }
     } finally {
       if (mounted) {
         setState(() => _detecting = false);
       }
     }
+  }
+
+  Widget _buildPinSection() {
+    final lat = _latitude;
+    final lng = _longitude;
+    final confirmed = lat != null && lng != null;
+    if (confirmed) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8F5E9),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '✓ اتحدد الموقع',
+                    key: Key('pin_confirmed'),
+                    style: TextStyle(
+                      color: Color(0xFF2E7D32),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+                    style: const TextStyle(
+                      color: Color(0xFF2E7D32),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              key: const Key('pin_edit'),
+              onPressed: _chooseOnMap,
+              child: const Text('تعديل'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showDetectButton)
+          OutlinedButton.icon(
+            key: const Key('pin_detect'),
+            onPressed: _detecting ? null : _detectLocation,
+            icon: _detecting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location_rounded),
+            label: Text(
+              _detecting ? 'جارٍ تحديد الموقع...' : 'تحديد موقعي الحالي',
+            ),
+          ),
+        if (widget.showDetectButton) const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('pin_choose_on_map'),
+          onPressed: _detecting ? null : _chooseOnMap,
+          icon: const Icon(Icons.map_outlined),
+          label: const Text('اختار على الخريطة'),
+        ),
+        if (widget.coordsRequired) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'مطلوب لتحديد موقع المطبخ على الخريطة للعملاء.',
+            style: TextStyle(color: Color(0xFF92400E), height: 1.45),
+          ),
+        ],
+        if (_status != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _status!,
+            style: const TextStyle(color: TakkaColors.muted, height: 1.5),
+          ),
+        ],
+      ],
+    );
   }
 
   @override
@@ -211,49 +346,8 @@ class _ObourLocationPickerState extends State<ObourLocationPicker> {
               return null;
             },
           ),
-        if (widget.showDetectButton) ...[
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: _detecting ? null : _detectLocation,
-            icon: _detecting
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location_rounded),
-            label: Text(
-              _detecting
-                  ? 'جارٍ تحديد الموقع...'
-                  : widget.coordsRequired
-                      ? 'تحديد موقع المطبخ (إلزامي)'
-                      : 'تحديد موقعي الحالي',
-            ),
-          ),
-          if (widget.coordsRequired &&
-              _latitude == null &&
-              _longitude == null) ...[
-            const SizedBox(height: 8),
-            const Text(
-              'مطلوب لتحديد موقع المطبخ على الخريطة للعملاء.',
-              style: TextStyle(color: Color(0xFF92400E), height: 1.45),
-            ),
-          ],
-          if (_status != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _status!,
-              style: const TextStyle(color: TakkaColors.muted, height: 1.5),
-            ),
-          ],
-          if (_latitude != null && _longitude != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'الإحداثيات: ${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}',
-              style: const TextStyle(color: Color(0xFF2E7D32), fontSize: 12),
-            ),
-          ],
-        ],
+        const SizedBox(height: 12),
+        _buildPinSection(),
       ],
     );
   }

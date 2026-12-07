@@ -496,6 +496,18 @@ Forgot-password no longer reveals whether an email is registered: after submit t
 
 - **Merged:** #41 squash-merged 6 Dec 2026 13:38 Africa/Cairo as `0891403`. Follow-up on `main` bumped `takka_mobile` from the on-git `1.0.1+4` (the uncommitted 1.0.2+5 APK) to **1.0.3+6**. Release-signed arm64 APK: `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`.
 
+## 7.18 Pin map for delivery address and kitchen location (6 Dec 2026, PR #42, unmerged)
+
+Tester in Nasr City (outside Obour) saw two contradicting messages and no map, so the address could not be fixed (server also rejected coords outside the service area). Now one shared flow:
+
+- **Widget:** `core/location/pin_map_screen.dart` (`ObourPinMapScreen`, flutter_map + OpenStreetMap tiles, no API key) with a draggable pin (tap also moves it). `core/location/pin_zone.dart` holds the bounds check (reuses `detectObourDistrict` polygons, so admin-edited geofence applies), messages, and district start centre. `ObourLocationPicker` now shows «تحديد موقعي الحالي» and «اختار على الخريطة» (works without GPS/permission), then «✓ اتحدد الموقع» + «تعديل».
+- **Behaviour:** GPS outside Obour → map opens on the chosen district (or Obour centre) with one message «إنت دلوقتي بره العبور. حرّك الدبوس على مكان التوصيل/مطبخك بالظبط». GPS inside → «اتأكد إن الدبوس على مكان … بالظبط، ولو مش مظبوط حرّكه». Confirm and Save are disabled while the pin is outside («لازم يكون العنوان/المطبخ جوه مدينة العبور»). The old «اختر الحي يدويًا…» line is gone. Moving the pin into another district updates the district dropdown.
+- **Used in:** customer add-address (`addresses_screen.dart`), kitchen setup step 1, and the kitchen status screen (PENDING/APPROVED) where the owner can move the pin after registration.
+- **Backend (small):** `PATCH /api/kitchen/profile` updates only `latitude`, `longitude` and the district (does not reset approval/availability, unlike POST). `POST` and `PATCH` now also reject coordinates outside the admin service area (same `storedCoordinatesError` as customer addresses) and reject missing coords.
+- **Kitchen header fix:** the step title is now a fixed row under the progress bar instead of the first item of the scroll list.
+- **Not changed:** the checkout screen's own pin picker (`delivery_location_picker_screen.dart`) still has no Obour check; the server still validates there.
+- **Version:** `takka_mobile` 1.0.4+7. Tests: `test/location_pin_test.dart` (bounds, disabled confirm outside, messages, drag, picker flow); full `flutter test` 107/107.
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.
