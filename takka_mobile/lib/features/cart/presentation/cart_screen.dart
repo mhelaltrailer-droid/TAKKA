@@ -11,6 +11,7 @@ import '../data/cart_store.dart';
 import '../data/checkout_idempotency.dart';
 import '../data/order_service.dart';
 import 'addresses_screen.dart';
+import 'checkout_payment_breakdown.dart';
 import 'delivery_location_picker_screen.dart';
 
 class CartScreen extends StatefulWidget {
@@ -36,6 +37,9 @@ class _CartScreenState extends State<CartScreen> {
   DeliveryCoords? _deliveryCoords;
   Future<void>? _restoreQuote;
   var _pendingRestoreReview = false;
+  double? _quotedSubtotal;
+  double? _quotedDeposit;
+  String? _quotedCartSignature;
 
   @override
   void initState() {
@@ -438,15 +442,6 @@ class _CartScreenState extends State<CartScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'يُجلب تلقائيًا من بيانات تسجيل حسابك في التطبيق.',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
-                          height: 1.45,
-                        ),
-                      ),
                       const SizedBox(height: 14),
                       const Text(
                         'رقم هاتف تواصل آخر (اختياري)',
@@ -502,28 +497,16 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       _SummaryRow(
                         label: 'الإجمالي المبدئي',
-                        value: '${_cart.subtotal.toStringAsFixed(0)} ج.م',
-                      ),
-                      _SummaryRow(
-                        label: 'إجمالي العربون',
-                        value: '${_cart.depositTotal.toStringAsFixed(0)} ج.م',
+                        value: '${_paymentSubtotal.toStringAsFixed(0)} ج.م',
                       ),
                       const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
+                      CheckoutPaymentBreakdown(
+                        depositAmount: _paymentDeposit,
+                        remainingAmount: CheckoutPaymentBreakdown.remainingFrom(
+                          subtotal: _paymentSubtotal,
+                          deposit: _paymentDeposit,
                         ),
-                        child: const Text(
-                          'قبل إرسال الطلب\nالعربون الآن · التوصيل بعد القبول · الباقي عند الاستلام',
-                          style: TextStyle(
-                            height: 1.45,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        isDelivery: _deliveryType == 'delivery',
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
@@ -615,7 +598,7 @@ class _CartScreenState extends State<CartScreen> {
     if (quote.lines.length != snapshot.length) {
       return false;
     }
-    return _cart.applyQuoteLines(
+    final applied = _cart.applyQuoteLines(
       itemIds: snapshot.map((item) => item.id).toList(),
       lines: [
         for (final line in quote.lines)
@@ -626,6 +609,51 @@ class _CartScreenState extends State<CartScreen> {
           ),
       ],
     );
+    if (applied) {
+      _rememberQuoteTotals(quote);
+    }
+    return applied;
+  }
+
+  String _cartMoneySignature() {
+    return _cart.items
+        .map(
+          (item) =>
+              '${item.id}:${item.quantity}:${item.unitPrice}:${item.depositAmount}',
+        )
+        .join('|');
+  }
+
+  void _rememberQuoteTotals(CheckoutQuote quote) {
+    if (quote.subtotal == null || quote.deposit == null) {
+      _quotedSubtotal = null;
+      _quotedDeposit = null;
+      _quotedCartSignature = null;
+    } else {
+      _quotedSubtotal = quote.subtotal;
+      _quotedDeposit = quote.deposit;
+      _quotedCartSignature = _cartMoneySignature();
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  /// Prefer the quote aggregates when the cart still matches that quote.
+  double get _paymentDeposit {
+    if (_quotedDeposit != null &&
+        _quotedCartSignature == _cartMoneySignature()) {
+      return _quotedDeposit!;
+    }
+    return _cart.depositTotal;
+  }
+
+  double get _paymentSubtotal {
+    if (_quotedSubtotal != null &&
+        _quotedCartSignature == _cartMoneySignature()) {
+      return _quotedSubtotal!;
+    }
+    return _cart.subtotal;
   }
 
   Future<void> _showQuoteDialog(CheckoutQuote quote) {

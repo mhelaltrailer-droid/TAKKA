@@ -712,12 +712,16 @@ class CheckoutQuote {
     required this.blockingError,
     required this.lines,
     required this.changes,
+    this.subtotal,
+    this.deposit,
   });
 
   factory CheckoutQuote.fromJson(Map<String, dynamic> json) {
     return CheckoutQuote(
       orderable: json['orderable'] == true,
       blockingError: json['blockingError']?.toString(),
+      subtotal: (json['subtotal'] as num?)?.toDouble(),
+      deposit: (json['deposit'] as num?)?.toDouble(),
       lines: (json['lines'] as List<dynamic>? ?? const [])
           .whereType<Map>()
           .map(
@@ -742,7 +746,22 @@ class CheckoutQuote {
   final List<CheckoutQuoteLine> lines;
   final List<CheckoutQuoteChange> changes;
 
+  /// Aggregate food subtotal from POST /api/checkout/quote, when present.
+  final double? subtotal;
+
+  /// Aggregate deposit total from POST /api/checkout/quote, when present.
+  final double? deposit;
+
   bool get needsReview => !orderable || changes.isNotEmpty;
+
+  /// Remaining after the deposit, or null if the quote omitted totals.
+  double? get remainingAmount {
+    if (subtotal == null || deposit == null) {
+      return null;
+    }
+    final value = subtotal! - deposit!;
+    return value < 0 ? 0 : value;
+  }
 }
 
 class OrderCreationResult {
