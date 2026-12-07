@@ -496,7 +496,7 @@ Forgot-password no longer reveals whether an email is registered: after submit t
 
 - **Merged:** #41 squash-merged 6 Dec 2026 13:38 Africa/Cairo as `0891403`. Follow-up on `main` bumped `takka_mobile` from the on-git `1.0.1+4` (the uncommitted 1.0.2+5 APK) to **1.0.3+6**. Release-signed arm64 APK: `/workspace/takka/apk/takka-2026-12-06-reset-fix.apk`.
 
-## 7.18 Pin map for delivery address and kitchen location (6 Dec 2026, PR #42, unmerged)
+## 7.18 Pin map for delivery address and kitchen location (6 Dec 2026, PR #42, merged)
 
 Tester in Nasr City (outside Obour) saw two contradicting messages and no map, so the address could not be fixed (server also rejected coords outside the service area). Now one shared flow:
 
@@ -507,6 +507,19 @@ Tester in Nasr City (outside Obour) saw two contradicting messages and no map, s
 - **Kitchen header fix:** the step title is now a fixed row under the progress bar instead of the first item of the scroll list.
 - **Not changed:** the checkout screen's own pin picker (`delivery_location_picker_screen.dart`) still has no Obour check; the server still validates there.
 - **Version:** `takka_mobile` 1.0.4+7. Tests: `test/location_pin_test.dart` (bounds, disabled confirm outside, messages, drag, picker flow); full `flutter test` 107/107.
+- **Merged:** #42 squash-merged 7 Dec 2026 as `eb85a70` (`eb85a703ada298a565978e2aa7db2593234a59b1`).
+
+## 7.19 Checkout payment breakdown and phone-hint removal (7 Dec 2026, PR #43, unmerged)
+
+Small customer-checkout UI only (no APK, no business-rule change). The deposit cap stays 60%. The courier (the kitchen's own or سِكّة) never holds food money.
+
+- Removed the helper under the registered phone: «يُجلب تلقائيًا من بيانات تسجيل حسابك في التطبيق.» The number is still loaded from the account; an optional alternate number is unchanged.
+- Replaced the one-line note «العربون الآن · التوصيل بعد القبول · الباقي عند الاستلام» and the «إجمالي العربون» summary row with three clear rows before «إرسال الطلب»:
+  - **عربون دلوقتي:** X جنيه — X is the `deposit` total from `POST /api/checkout/quote` when the cart still matches that quote; otherwise the sum of the quote-applied per-dish deposits already on the cart.
+  - **التوصيل** (delivery only): «بيتحدد بعد ما المطبخ يقبل الطلب»
+  - **الباقي:** Y جنيه (quote/cart subtotal − deposit). Pickup note: «تدفعه للمطبخ وإنت بتستلم، كاش أو تحويل». Delivery note: «بيتحوّل للمطبخ لما الأوردر يجهز».
+- Flutter `CheckoutQuote` now parses the quote's `subtotal` and `deposit` fields (the API already returned them).
+- Does not change address/map files from PR #42 (now §7.18, merged). This section is numbered §7.19 so it no longer clashes with #42.
 
 ## 8. Next steps
 
