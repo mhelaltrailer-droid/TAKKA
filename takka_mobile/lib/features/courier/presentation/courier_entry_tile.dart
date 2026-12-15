@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/auth/session_token.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/courier_models.dart';
 import '../data/courier_service.dart';
 import 'courier_hub_screen.dart';
 
 /// «اشتغل مندوب توصيل مع سِكّة» row for the account screens.
-/// Hidden unless the admin opened courier signup (or the person already registered);
-/// any loading error also hides it, so it never blocks the account screen.
+/// Hidden when [AppConfig.courierEnabled] is false (Play builds), or unless the
+/// admin opened courier signup (or the person already registered); any loading
+/// error also hides it, so it never blocks the account screen.
 class CourierEntryTile extends StatefulWidget {
   const CourierEntryTile({super.key});
 
@@ -22,7 +24,9 @@ class _CourierEntryTileState extends State<CourierEntryTile> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (AppConfig.courierEnabled) {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -37,6 +41,7 @@ class _CourierEntryTileState extends State<CourierEntryTile> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AppConfig.courierEnabled) return const SizedBox.shrink();
     final me = _me;
     if (me == null || !me.showEntry) return const SizedBox.shrink();
     return Padding(

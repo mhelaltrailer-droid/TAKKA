@@ -1,4 +1,6 @@
 # Always build release App Bundle with Clerk / API dart-defines.
+# Play submission: courier / «سِكّة» is compile-gated off
+# (--dart-define=TAKKA_COURIER_ENABLED=false) so the store build hides that role.
 # Usage:  powershell -File takka_mobile/scripts/build_release_aab.ps1
 $ErrorActionPreference = "Stop"
 
@@ -16,7 +18,11 @@ if (-not $raw.CLERK_PUBLISHABLE_KEY -or $raw.CLERK_PUBLISHABLE_KEY -match "repla
   throw "CLERK_PUBLISHABLE_KEY is empty/placeholder in dart_defines.json"
 }
 
-Write-Host "Building release AAB with dart_defines.json ..."
+# Force-hide courier for Google Play AAB (sideload APK scripts keep the default).
+$raw | Add-Member -NotePropertyName TAKKA_COURIER_ENABLED -NotePropertyValue "false" -Force
+$raw | ConvertTo-Json | Set-Content -Path $defines -Encoding utf8
+
+Write-Host "Building release AAB with dart_defines.json (TAKKA_COURIER_ENABLED=false) ..."
 flutter build appbundle --release --dart-define-from-file=dart_defines.json
 if ($LASTEXITCODE -ne 0) { throw "flutter build appbundle failed" }
 

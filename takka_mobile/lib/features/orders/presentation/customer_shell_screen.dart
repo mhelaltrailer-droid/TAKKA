@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/push/push_navigation.dart';
 import '../../../core/push/push_notification_service.dart';
 import '../../../core/push/push_target.dart';
@@ -39,10 +40,11 @@ class _CustomerShellScreenState extends State<CustomerShellScreen> {
   void initState() {
     super.initState();
     _onPushTarget = (target) {
-      // Couriers use the same app shell, so courier job alerts open here too.
+      // Couriers use the same app shell when the role is compile-enabled.
+      final allowCourier =
+          AppConfig.courierEnabled && target.audience == PushAudience.courier;
       if (!mounted ||
-          (target.audience != PushAudience.customer &&
-              target.audience != PushAudience.courier)) {
+          (target.audience != PushAudience.customer && !allowCourier)) {
         return false;
       }
       openPushTarget(context, target);
@@ -66,7 +68,9 @@ class _CustomerShellScreenState extends State<CustomerShellScreen> {
     }
     try {
       PushNotificationService.instance.flushPending(PushAudience.customer);
-      PushNotificationService.instance.flushPending(PushAudience.courier);
+      if (AppConfig.courierEnabled) {
+        PushNotificationService.instance.flushPending(PushAudience.courier);
+      }
       final authState = ClerkAuth.of(context, listen: false);
       PushNotificationService.instance.bindSession(() async {
         try {

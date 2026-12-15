@@ -1,3 +1,5 @@
+import '../config/app_config.dart';
+
 enum PushAudience { kitchen, customer, courier }
 
 enum PushRoute {
@@ -39,6 +41,13 @@ class PushTarget {
       _ => null,
     };
     if (audience == null || route == null) {
+      return null;
+    }
+    // When courier is compile-gated off, drop courier pushes instead of
+    // routing into screens that should stay unreachable.
+    if (!AppConfig.courierEnabled &&
+        (audience == PushAudience.courier ||
+            route == PushRoute.courierJobs)) {
       return null;
     }
     final orderId = data['orderId']?.toString();

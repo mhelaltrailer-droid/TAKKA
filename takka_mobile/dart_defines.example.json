@@ -3,5 +3,6 @@
   "TAKKA_API_BASE_URL": "https://takka-app.onrender.com",
   "PUSHER_KEY": "replace_me",
   "PUSHER_CLUSTER": "eu",
-  "SENTRY_DSN": ""
+  "SENTRY_DSN": "",
+  "TAKKA_COURIER_ENABLED": "true"
 }

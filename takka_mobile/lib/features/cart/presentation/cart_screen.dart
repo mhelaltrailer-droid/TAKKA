@@ -1,6 +1,7 @@
 import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/location/kitchen_location_actions.dart';
 import '../../../core/ui/friendly_error.dart';
 import '../../../core/ui/takka_skeletons.dart';
@@ -220,16 +221,28 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       const SizedBox(height: 12),
                       SegmentedButton<String>(
-                        segments: const [
+                        // When courier / «سِكّة» is compile-gated off, delivery
+                        // means the kitchen itself delivers (existing DeliveryType).
+                        segments: [
                           ButtonSegment<String>(
                             value: 'pickup',
-                            label: Text('استلام'),
-                            icon: Icon(Icons.store_mall_directory_outlined),
+                            label: Text(
+                              AppConfig.courierEnabled
+                                  ? 'استلام'
+                                  : 'استلام من المطبخ',
+                            ),
+                            icon: const Icon(
+                              Icons.store_mall_directory_outlined,
+                            ),
                           ),
                           ButtonSegment<String>(
                             value: 'delivery',
-                            label: Text('توصيل'),
-                            icon: Icon(Icons.local_shipping_outlined),
+                            label: Text(
+                              AppConfig.courierEnabled
+                                  ? 'توصيل'
+                                  : 'توصيل من المطبخ',
+                            ),
+                            icon: const Icon(Icons.local_shipping_outlined),
                           ),
                         ],
                         selected: {_deliveryType},
