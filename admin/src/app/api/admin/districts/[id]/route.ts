@@ -7,6 +7,7 @@ import {
   parseStoredPolygonRing,
   serializePolygonRing,
 } from "@/lib/district-polygon";
+import { invalidateActiveObourDistrictsCache } from "@/lib/districts";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
 
 type RouteContext = {
@@ -87,6 +88,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       },
     });
 
+    invalidateActiveObourDistrictsCache();
+
     return NextResponse.json({ district: mapDistrict(district) });
   } catch (error) {
     const message =
@@ -139,6 +142,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
         },
       });
 
+      invalidateActiveObourDistrictsCache();
+
       return NextResponse.json({
         district: mapDistrict(district),
         softDeleted: true,
@@ -147,6 +152,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     await db.region.delete({ where: { id } });
+    invalidateActiveObourDistrictsCache();
     return NextResponse.json({ ok: true, softDeleted: false });
   } catch (error) {
     const message =
