@@ -3,11 +3,25 @@ import { serializePolygonRing } from "@/lib/district-polygon";
 import { districtSortOrder, sortDistrictRows } from "@/lib/district-order";
 import { OBOUR_CITY_NAME, OBOUR_DISTRICTS } from "@/lib/obour-areas";
 import { OBOUR_DISTRICT_POLYGONS } from "@/lib/obour-geofence";
+import { TtlCache } from "@/lib/ttl-cache";
 
 type DistrictMerge = {
   merged: string;
   legacy: readonly string[];
 };
+
+/** Keep join-kitchen / discovery district reads off Neon between traffic spikes. */
+const ACTIVE_DISTRICTS_CACHE_KEY = "active";
+const ACTIVE_DISTRICTS_TTL_MS = 3 * 60 * 1000;
+
+type ActiveDistrictRow = Awaited<
+  ReturnType<typeof fetchActiveObourDistrictRows>
+>[number];
+
+const activeDistrictsCache = new TtlCache<ActiveDistrictRow[]>(4);
+
+/** Seed/sync defaults at most once per server process (retry on failure). */
+let ensureDefaultsPromise: Promise<void> | null = null;
 
 const DISTRICT_MERGES: readonly DistrictMerge[] = [
   {
@@ -92,8 +106,9 @@ async function mergeLegacyDistrict({ merged, legacy }: DistrictMerge) {
   }
 }
 
-export async function ensureDefaultObourDistricts() {
-  // Always upsert defaults so newly added catalog names appear on existing DBs.
+async function runEnsureDefaultObourDistricts() {
+  // Upsert defaults so newly added catalog names appear on existing DBs
+  // (runs once per process; a deploy picks up catalog code changes).
   await db.region.createMany({
     data: OBOUR_DISTRICTS.map((regionName) => ({
       cityName: OBOUR_CITY_NAME,
@@ -129,6 +144,31 @@ export async function ensureDefaultObourDistricts() {
   await syncCatalogSortOrder();
 }
 
+export async function ensureDefaultObourDistricts() {
+  if (!ensureDefaultsPromise) {
+    ensureDefaultsPromise = runEnsureDefaultObourDistricts().catch((error) => {
+      ensureDefaultsPromise = null;
+      throw error;
+    });
+  }
+  await ensureDefaultsPromise;
+}
+
+export function invalidateActiveObourDistrictsCache() {
+  activeDistrictsCache.clear();
+}
+
+async function fetchActiveObourDistrictRows() {
+  const rows = await db.region.findMany({
+    where: {
+      cityName: OBOUR_CITY_NAME,
+      isActive: true,
+    },
+    orderBy: [{ sortOrder: "asc" }, { regionName: "asc" }],
+  });
+  return sortDistrictRows(rows);
+}
+
 /** Keep seeded districts in natural order without rewriting custom rows. */
 async function syncCatalogSortOrder() {
   const rows = await db.region.findMany({
@@ -152,16 +192,19 @@ async function syncCatalogSortOrder() {
 }
 
 export async function listActiveObourDistricts() {
-  await ensureDefaultObourDistricts();
+  const cached = activeDistrictsCache.get(ACTIVE_DISTRICTS_CACHE_KEY);
+  if (cached) {
+    return cached;
+  }
 
-  const rows = await db.region.findMany({
-    where: {
-      cityName: OBOUR_CITY_NAME,
-      isActive: true,
-    },
-    orderBy: [{ sortOrder: "asc" }, { regionName: "asc" }],
-  });
-  return sortDistrictRows(rows);
+  await ensureDefaultObourDistricts();
+  const rows = await fetchActiveObourDistrictRows();
+  activeDistrictsCache.set(
+    ACTIVE_DISTRICTS_CACHE_KEY,
+    rows,
+    ACTIVE_DISTRICTS_TTL_MS,
+  );
+  return rows;
 }
 
 export async function listAllObourDistricts() {

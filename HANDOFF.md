@@ -2,7 +2,7 @@
 
 This file is the onboarding brief for any coding agent (Claude, Cursor, etc.) continuing work on Takka. Read it before changing code. Do **not** ask the owner questions this document already answers. Write code comments and PRs in English. When you talk to the owner, use Egyptian Arabic.
 
-آخر تحديث: 7 ديسمبر 2026 (Africa/Cairo, UTC+2)
+آخر تحديث: 15 ديسمبر 2026 (Africa/Cairo, UTC+2)
 
 ---
 
@@ -533,6 +533,14 @@ Facebook group posts stay manual: no tool can publish inside Facebook groups. Th
 Flow: the owner creates the accounts on his phone and saves logins to the vault; then Metricool is connected and the 10-post calendar in `/workspace/takka/marketing/social-content-pack.md` is loaded as scheduled drafts. Nothing publishes without the owner's approval.
 
 The 29 Dec launch post uses the slogan «أكلك على تكّة، وطلبك على سِكّة».
+
+## 7.21 District seed/cache so Neon can sleep (15 Dec 2026)
+
+Neon was staying awake with almost no real users. `ensureDefaultObourDistricts()` in `admin/src/lib/districts.ts` ran on every `listActiveObourDistricts()` call (via `/join-kitchen` and `GET /api/discovery/districts`): `createMany`, legacy merges, polygon `updateMany`, and sort-order sync. An old UptimeRobot monitor on `/join-kitchen` every 5 minutes kept that path hot 24/7 (~24 Region rows but tens of thousands of updates / seq scans).
+
+**Code fix:** seed/sync runs at most once per server process (module-level promise; retries if it fails). Active district lists use a short in-memory TTL cache (~3 minutes via `TtlCache`); admin district create/update/delete calls `invalidateActiveObourDistrictsCache()`. Response shape unchanged. No schema change.
+
+**Owner actions (agents must not change Neon settings):** (1) point UptimeRobot at `GET /api/health` on each Render service (DB-free JSON ping) — do **not** keep a monitor on `/join-kitchen` (that page still touches the DB on a cache miss / cold process); (2) in Neon, confirm Scale to zero is enabled — production still had `suspend_timeout_seconds: 0` on 15 Dec 2026, which alone prevents auto-suspend even after this code fix.
 
 ## 8. Next steps
 

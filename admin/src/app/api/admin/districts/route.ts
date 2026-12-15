@@ -10,6 +10,7 @@ import {
 import { districtSortOrder } from "@/lib/district-order";
 import {
   ensureDefaultObourDistricts,
+  invalidateActiveObourDistrictsCache,
   listAllObourDistricts,
 } from "@/lib/districts";
 import { OBOUR_CITY_NAME } from "@/lib/obour-areas";
@@ -100,6 +101,8 @@ export async function POST(request: Request) {
         },
       },
     });
+
+    invalidateActiveObourDistrictsCache();
 
     return NextResponse.json(
       { district: mapDistrict(district) },
