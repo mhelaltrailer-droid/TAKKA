@@ -214,6 +214,7 @@ class _AuthAwareHomeState extends State<_AuthAwareHome> {
     if (!_openCourierAfterAuth) return;
     _openCourierAfterAuth = false;
     GuestAuthBridge.reset();
+    if (!AppConfig.courierEnabled) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Navigator.of(context).push<void>(

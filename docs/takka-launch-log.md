@@ -620,3 +620,7 @@
 ## 2026-12-15 — Neon ما بينامش بسبب زرع أحياء العبور على كل طلب
 
 - السبب: `ensureDefaultObourDistricts()` كانت بتشتغل مع كل `/join-kitchen` و`/api/discovery/districts`، ومراقبة UptimeRobot القديمة على `/join-kitchen` كل 5 دقايق كانت بتخلّي Neon صاحي. الإصلاح: مرة واحدة لكل process + كاش قصير للقائمة؛ وUptimeRobot لازم يفضل على `/api/health` بس.
+
+## 2026-12-15 — إخفاء دور مندوب سِكّة قبل أول رفع على Google Play
+
+- قبل أول submission على Play: دور المندوب / «سِكّة» في تطبيق Flutter اتلم ورا `--dart-define=TAKKA_COURIER_ENABLED=false` (الافتراضي `true` لنسخ الـ APK الجانبية). الكود متشالّش؛ الـ AAB سكربت بيمرّر `false`. التوصيل والاستلام من المطبخ على `DeliveryType` الموجود من غير migration.

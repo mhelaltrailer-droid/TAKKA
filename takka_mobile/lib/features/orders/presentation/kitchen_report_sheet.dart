@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/auth/session_token.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/links/external_link.dart';
 import '../../../core/support/support_whatsapp.dart';
 import '../../../core/ui/friendly_error.dart';
@@ -8,10 +9,15 @@ import '../../cart/data/order_service.dart';
 
 /// Report types a kitchen can raise. The first value is what the server
 /// stores (`OrderIssueType`), the second is what the kitchen reads.
-const kitchenReportOptions = <(String, String)>[
+List<(String, String)> get kitchenReportOptions => [
   ('KITCHEN_SAFETY', 'مشكلة في سلامة الأكل أو المكونات'),
   ('KITCHEN_SUSPECT_ORDER', 'طلب مشكوك فيه أو عميل مش جاد'),
-  ('KITCHEN_DELAY', 'تأخير من العميل أو المندوب'),
+  (
+    'KITCHEN_DELAY',
+    AppConfig.courierEnabled
+        ? 'تأخير من العميل أو المندوب'
+        : 'تأخير من العميل',
+  ),
   ('KITCHEN_OTHER', 'حاجة تانية'),
 ];
 

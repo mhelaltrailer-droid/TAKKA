@@ -542,6 +542,15 @@ Neon was staying awake with almost no real users. `ensureDefaultObourDistricts()
 
 **Owner actions (agents must not change Neon settings):** (1) point UptimeRobot at `GET /api/health` on each Render service (DB-free JSON ping) — do **not** keep a monitor on `/join-kitchen` (that page still touches the DB on a cache miss / cold process); (2) in Neon, confirm Scale to zero is enabled — production still had `suspend_timeout_seconds: 0` on 15 Dec 2026, which alone prevents auto-suspend even after this code fix.
 
+## 7.22 Hide courier / «سِكّة» for first Google Play build (15 Dec 2026)
+
+Before the first Play submission, the Flutter app (`takka_mobile`) can compile-gate the courier role without deleting code.
+
+- **Flag:** `AppConfig.courierEnabled` ← `const bool.fromEnvironment('TAKKA_COURIER_ENABLED', defaultValue: true)` in `lib/core/config/app_config.dart`. Sideload / existing APK builds keep the default **on**.
+- **Play / AAB:** pass `--dart-define=TAKKA_COURIER_ENABLED=false`. `scripts/build_release_aab.ps1` forces that; `scripts/write_dart_defines.py` reads env `TAKKA_COURIER_ENABLED` (default `true`). Documented in `docs/release-apk.md`.
+- **When false:** role-picker courier card, account «اشتغل مندوب…» tile, courier hub open-after-auth, order-tracking courier card, kitchen «اطلب مندوب سِكّة» / courier job box / cancel-courier actions, and courier push audience/route are hidden or ignored. No «سِكّة» copy in customer/kitchen UI.
+- **Delivery while hidden:** reuse existing Prisma `DeliveryType` (`PICKUP` | `DELIVERY`) — already on checkout and APIs. Cart labels become «استلام من المطبخ» / «توصيل من المطبخ». Kitchen status flow (`OUT_FOR_DELIVERY` → `DELIVERED_BY_KITCHEN_OR_DRIVER`) does not depend on a courier when the flag is off. **No DB migration.**
+
 ## 8. Next steps
 
 Do not start the heavy build items without the owner. Warn before any high-usage request. Give a usage-size estimate and wait for approval before writing delivery code. Future proposals that are not yet approved live in §8.1.

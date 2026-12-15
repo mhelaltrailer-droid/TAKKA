@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/courier_interest_service.dart';
 import '../data/guest_auth_intent.dart';
@@ -9,8 +10,9 @@ import 'custom_auth_screen.dart';
 
 /// «هتستخدم تكّة إزاي؟»: first step after a guest taps «تسجيل دخول» or
 /// «إنشاء حساب». Pops a [GuestAuthIntent] for عميل / مطبخ, and for مندوب سِكّة
-/// when courier signup is open. While signup is closed the courier card opens
-/// the «سِكّة جاية قريب» sheet and the guest stays here to pick again.
+/// when [AppConfig.courierEnabled] and courier signup is open. While signup is
+/// closed the courier card opens the «سِكّة جاية قريب» sheet and the guest
+/// stays here to pick again.
 class RolePickerScreen extends StatefulWidget {
   const RolePickerScreen({super.key, required this.mode, this.service});
 
@@ -90,14 +92,16 @@ class _RolePickerScreenState extends State<RolePickerScreen> {
               pick: RolePick.kitchen,
               onTap: () => _pick(RolePick.kitchen),
             ),
-            const SizedBox(height: 14),
-            _RoleCard(
-              key: const ValueKey('role-card-courier'),
-              icon: Icons.two_wheeler_rounded,
-              pick: RolePick.courier,
-              loading: _checkingCourier,
-              onTap: _pickCourier,
-            ),
+            if (AppConfig.courierEnabled) ...[
+              const SizedBox(height: 14),
+              _RoleCard(
+                key: const ValueKey('role-card-courier'),
+                icon: Icons.two_wheeler_rounded,
+                pick: RolePick.courier,
+                loading: _checkingCourier,
+                onTap: _pickCourier,
+              ),
+            ],
             const SizedBox(height: 22),
             Text(
               rolePickerFootnote,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/auth/session_token.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/links/external_link.dart';
 import '../../../core/network/mobile_upload_service.dart';
 import '../../../core/orders/customer_order_status.dart';
@@ -208,7 +209,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     phone: order.kitchenPhone!,
                   ),
                 ],
-                if (order.courierDelivery != null) ...[
+                if (AppConfig.courierEnabled &&
+                    order.courierDelivery != null) ...[
                   const SizedBox(height: 14),
                   CustomerCourierCard(delivery: order.courierDelivery!),
                 ],

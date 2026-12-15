@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pusher_channels_flutter/pusher_channels_flutter.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/kitchen/kitchen_feature_gate.dart';
 import '../../../core/links/external_link.dart';
 import '../../../core/location/maps_links.dart';
@@ -399,7 +400,8 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
                       ),
                   ],
                   const SizedBox(height: 14),
-                  if (order.courierJob != null &&
+                  if (AppConfig.courierEnabled &&
+                      order.courierJob != null &&
                       order.courierJob!.stage != CourierJobStage.cancelled) ...[
                     _KitchenCourierBox(info: order.courierJob!),
                     const SizedBox(height: 10),
@@ -532,9 +534,11 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
         ),
       );
     } else {
-      final courierStage = order.courierJob?.stage;
+      final courierOn = AppConfig.courierEnabled;
+      final courierStage = courierOn ? order.courierJob?.stage : null;
       final courierActive = courierStage?.isActive == true;
-      if (_sekkaEnabled &&
+      if (courierOn &&
+          _sekkaEnabled &&
           order.status == 'PREPARING' &&
           order.deliveryType == 'DELIVERY' &&
           !courierActive &&
@@ -547,7 +551,7 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
           ),
         );
       }
-      if (courierStage == CourierJobStage.open) {
+      if (courierOn && courierStage == CourierJobStage.open) {
         actions.add(
           OutlinedButton(
             onPressed: () async {
@@ -568,7 +572,8 @@ class _KitchenOrdersScreenState extends State<KitchenOrdersScreen> {
       }
       for (final nextStatus in _allowedNextStatuses(order)) {
         // With a «سِكّة» courier the order leaves and closes from the courier side (code).
-        if (courierStage?.blocksKitchenDeliverySteps == true &&
+        if (courierOn &&
+            courierStage?.blocksKitchenDeliverySteps == true &&
             (nextStatus == 'OUT_FOR_DELIVERY' ||
                 nextStatus == 'DELIVERED_BY_KITCHEN_OR_DRIVER')) {
           continue;

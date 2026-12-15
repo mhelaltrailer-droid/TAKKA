@@ -29,6 +29,18 @@ iOS is unchanged in this work. Its bundle id is still `com.example.takkaMobile`.
 | `GOOGLE_SERVICES_JSON` | No | Base64 of `google-services.json` for package `com.takka.app`. Empty means the APK still builds and FCM stays off. See `docs/fcm-setup.md`. |
 | `SENTRY_DSN_APP` | No | Sentry DSN for the Flutter app. Written into `dart_defines.json` as `SENTRY_DSN` and passed via `--dart-define-from-file`. Empty (or unset) keeps mobile Sentry fully disabled. Do not create this from the agent — the owner adds it in GitHub secrets. |
 
+### Courier / «سِكّة» compile flag
+
+`TAKKA_COURIER_ENABLED` is a Flutter `--dart-define` (also written into `dart_defines.json` by `scripts/write_dart_defines.py`). Default is **`true`** so sideload APK builds (including `.github/workflows/release-apk.yml`) keep the courier role visible when the server policy allows it.
+
+**Google Play / AAB builds must pass `TAKKA_COURIER_ENABLED=false`** so the courier role and «سِكّة» UI stay hidden until a later update re-enables the flag. `scripts/build_release_aab.ps1` forces that value before `flutter build appbundle`. Equivalent:
+
+```bash
+flutter build appbundle --release \
+  --dart-define-from-file=dart_defines.json \
+  --dart-define=TAKKA_COURIER_ENABLED=false
+```
+
 The workflow fails if the Clerk or Pusher values are missing or still placeholders (`replace_me`, and similar). It also fails if only some of the four keystore secrets are set. If **none** of the keystore secrets are set, the build continues with the debug key and a warning.
 
 Do not commit `dart_defines.json`, `key.properties`, or any `.jks` / `.keystore` file. They are gitignored.
@@ -146,7 +158,13 @@ powershell -File scripts/build_release_apk.ps1 -NoUniversal
 powershell -File scripts/build_release_apk.ps1 -IncludeX86_64
 ```
 
-Outputs land in `takka_mobile/build/app/outputs/flutter-apk/dist/`. `LATEST_APK_PATH.txt` points at the universal APK when it was built, otherwise the arm64 APK.
+Play App Bundle (forces `TAKKA_COURIER_ENABLED=false`):
+
+```powershell
+powershell -File scripts/build_release_aab.ps1
+```
+
+Outputs land in `takka_mobile/build/app/outputs/flutter-apk/dist/`. `LATEST_APK_PATH.txt` points at the universal APK when it was built, otherwise the arm64 APK. AAB output is under `build/app/outputs/bundle/release/` (`LATEST_AAB_PATH.txt`).
 
 Do not run a bare `flutter build apk --release`. That omits the Clerk key.
 
@@ -212,6 +230,10 @@ Unset variables look like `{"configured":false,"reason":"Mobile app update env v
 | `KEY_PASSWORD` | مع المفتاح | كلمة سر المفتاح. |
 | `GOOGLE_SERVICES_JSON` | لا | ملف `google-services.json` بعد تحويله لـ Base64، واسم الحزمة فيه لازم يكون `com.takka.app`. لو السر فاضي، الـ APK يتبني وإشعارات Firebase تفضل مقفولة. التفاصيل في `docs/fcm-setup.md`. |
 | `SENTRY_DSN_APP` | لا | DSN بتاع Sentry للموبايل. بيتكتب في `dart_defines.json` كمفتاح `SENTRY_DSN`. لو فاضي أو مش موجود، Sentry في الـ APK يفضل مقفول. صاحب المشروع يضيف السر في GitHub؛ الـ agent مش بينشئه. |
+
+### إخفاء دور المندوب / سِكّة قبل أول رفع على Play
+
+`TAKKA_COURIER_ENABLED` تعريف compile-time (`--dart-define`، وبيتكتب في `dart_defines.json`). الافتراضي **`true`** عشان نسخ الـ APK الجانبية تفضل زي ما هي. **بناء الـ AAB لـ Google Play لازم يمرّر `TAKKA_COURIER_ENABLED=false`** (سكربت `scripts/build_release_aab.ps1` بيعمل كده تلقائيًا). كده دور المندوب ونصوص «سِكّة» بتختفي من واجهة العميل والمطبخ من غير ما نمسح الكود، ونقدر نرجّعها لاحقًا بتحديث.
 
 البناء يفشل لو مفتاح Clerk أو Pusher ناقص أو لسه قيمة تجريبية زي `replace_me`. ويفشل كمان لو بعض أسرار المفتاح موجودة والباقي لأ. لو **الأربعة فاضيين**، البناء يكمل بمفتاح التجريب مع تحذير واضح.
 
