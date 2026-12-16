@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../splash/opening_splash_gate.dart';
 import '../theme/app_theme.dart';
 import 'app_update_client.dart';
 import 'app_update_policy.dart';
@@ -241,7 +242,8 @@ class _AppUpdateHostState extends State<AppUpdateHost> with WidgetsBindingObserv
       title: 'تكّة',
       debugShowCheckedModeBanner: false,
       theme: buildTakkaTheme(),
-      home: widget.home,
+      // Opening splash overlays once; auth / update routing under [home] continues.
+      home: OpeningSplashGate(child: widget.home),
     );
   }
 }

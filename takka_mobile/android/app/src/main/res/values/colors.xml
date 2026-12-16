@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#E67E22</color>
+    <!-- Matches Lottie cream tile fill in takka_logo_anim.json -->
+    <color name="splash_background">#FFFBEF</color>
 </resources>

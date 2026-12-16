@@ -62,6 +62,7 @@ dependencies:
   # 22.x stays on compileSdk 36 and keeps the same notification API.
   flutter_local_notifications: ^22.3.3
   share_plus: ^13.3.1
+  lottie: ^3.8.2
 
 # Local fork: Clerk FAPI returns null passkey.name; upstream casts it as String.
 dependency_overrides:
