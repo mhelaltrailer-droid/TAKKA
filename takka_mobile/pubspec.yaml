@@ -39,6 +39,9 @@ dependencies:
   http: ^1.6.0
   http_parser: ^4.1.2
   image_picker: ^1.2.3
+  # Direct imports so we can set ImagePickerAndroid.useAndroidPhotoPicker.
+  image_picker_android: ^0.8.13+22
+  image_picker_platform_interface: ^2.11.0
   # Pure-Dart decode/resize/crop/light enhance (isolate-friendly; ~no native code).
   image: ^4.5.4
   pusher_channels_flutter: ^2.6.0
