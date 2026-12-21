@@ -6,6 +6,7 @@ import { useSignUp } from "@clerk/nextjs";
 import { FormEvent, useState } from "react";
 
 import { PasswordField } from "@/components/auth/password-field";
+import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 import {
   normalizeEgyptianPhone,
   phoneValidationMessage,
@@ -198,6 +199,7 @@ export function AppSignUpForm() {
           دخول كزائر فقط
         </Link>
       </p>
+      <LegalFooterLinks />
     </form>
   );
 }

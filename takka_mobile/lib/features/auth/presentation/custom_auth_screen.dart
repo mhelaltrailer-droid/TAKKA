@@ -5,6 +5,9 @@ import 'package:clerk_flutter/clerk_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/links/external_link.dart';
+import '../../../core/links/legal_links.dart';
+
 import '../../../core/auth/passkey_auth_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/friendly_error.dart';
@@ -1049,6 +1052,88 @@ class _CustomAuthScreenState extends State<CustomAuthScreen> {
                               ),
                             ],
                           ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          children: [
+                            TextButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => openExternalLink(
+                                        context,
+                                        LegalLinks.privacy,
+                                      ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: TakkaColors.secondary,
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'سياسة الخصوصية',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '·',
+                              style: TextStyle(color: TakkaColors.muted),
+                            ),
+                            TextButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => openExternalLink(
+                                        context,
+                                        LegalLinks.terms,
+                                      ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: TakkaColors.secondary,
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'شروط الاستخدام',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '·',
+                              style: TextStyle(color: TakkaColors.muted),
+                            ),
+                            TextButton(
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => openExternalLink(
+                                        context,
+                                        LegalLinks.deleteAccount,
+                                      ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: TakkaColors.secondary,
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'حذف الحساب',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ],
                   ),
