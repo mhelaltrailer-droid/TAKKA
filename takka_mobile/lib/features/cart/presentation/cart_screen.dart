@@ -14,6 +14,7 @@ import '../data/order_service.dart';
 import 'addresses_screen.dart';
 import 'checkout_payment_breakdown.dart';
 import 'delivery_location_picker_screen.dart';
+import 'order_submit_button.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -31,7 +32,9 @@ class _CartScreenState extends State<CartScreen> {
   final _contactPhoneController = TextEditingController();
 
   String _deliveryType = 'pickup';
-  bool _isSubmitting = false;
+  OrderSubmitState _submitState = OrderSubmitState.idle;
+
+  bool get _isSubmitting => _submitState != OrderSubmitState.idle;
   Future<List<CustomerAddress>>? _addressesFuture;
   Future<String?>? _registeredPhoneFuture;
   String? _selectedAddressId;
@@ -522,24 +525,9 @@ class _CartScreenState extends State<CartScreen> {
                         isDelivery: _deliveryType == 'delivery',
                       ),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _isSubmitting ? null : _submitOrder,
-                          icon: _isSubmitting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.shopping_cart_checkout_rounded),
-                          label: Text(
-                            _isSubmitting ? 'جارٍ إرسال الطلب...' : 'إرسال الطلب',
-                          ),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
+                      OrderSubmitButton(
+                        state: _submitState,
+                        onPressed: _submitOrder,
                       ),
                     ],
                   ),
@@ -776,7 +764,7 @@ class _CartScreenState extends State<CartScreen> {
     if (!mounted) {
       return;
     }
-    setState(() => _isSubmitting = true);
+    setState(() => _submitState = OrderSubmitState.sending);
 
     try {
       if (_restoreQuote != null) {
@@ -836,6 +824,17 @@ class _CartScreenState extends State<CartScreen> {
       );
 
       _checkoutIdempotency.complete();
+
+      if (!mounted) {
+        return;
+      }
+
+      // Show the calm success state (green fill + drawn check) briefly
+      // before the existing dialog. The cart is cleared only afterwards,
+      // otherwise the screen would switch to the empty-cart state and hide
+      // the button mid-animation.
+      setState(() => _submitState = OrderSubmitState.success);
+      await Future<void>.delayed(const Duration(milliseconds: 900));
       _cart.clear();
 
       if (!mounted) {
@@ -878,7 +877,10 @@ class _CartScreenState extends State<CartScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        // Back to idle on error (so the customer can retry) and after the
+        // success dialog is shown; the empty-cart state replaces the
+        // button then anyway.
+        setState(() => _submitState = OrderSubmitState.idle);
       }
     }
   }
