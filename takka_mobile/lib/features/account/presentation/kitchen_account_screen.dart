@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/auth/session_token.dart';
+import '../../../core/links/external_link.dart';
+import '../../../core/links/legal_links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
@@ -165,6 +167,36 @@ class _KitchenAccountScreenState extends State<KitchenAccountScreen> {
                 const SizedBox(height: 12),
                 const CourierEntryTile(),
                 _row(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'سياسة الخصوصية',
+                  titleColor: TakkaColors.ink,
+                  iconBg: const Color(0xFFFFF0E8),
+                  iconColor: TakkaColors.secondary,
+                  onTap: () {
+                    openExternalLink(context, LegalLinks.privacy);
+                  },
+                ),
+                _row(
+                  icon: Icons.description_outlined,
+                  title: 'شروط الاستخدام',
+                  titleColor: TakkaColors.ink,
+                  iconBg: const Color(0xFFFFF0E8),
+                  iconColor: TakkaColors.secondary,
+                  onTap: () {
+                    openExternalLink(context, LegalLinks.terms);
+                  },
+                ),
+                _row(
+                  icon: Icons.info_outline_rounded,
+                  title: 'معلومات حذف الحساب',
+                  titleColor: TakkaColors.ink,
+                  iconBg: const Color(0xFFFFF0E8),
+                  iconColor: TakkaColors.secondary,
+                  onTap: () {
+                    openExternalLink(context, LegalLinks.deleteAccount);
+                  },
+                ),
+                _row(
                   icon: Icons.logout_rounded,
                   title: 'تسجيل الخروج',
                   onTap: widget.onSignOut,
@@ -191,6 +223,9 @@ class _KitchenAccountScreenState extends State<KitchenAccountScreen> {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    Color titleColor = const Color(0xFFC62828),
+    Color iconBg = const Color(0xFFFFEBEE),
+    Color iconColor = const Color(0xFFC62828),
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -208,19 +243,19 @@ class _KitchenAccountScreenState extends State<KitchenAccountScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEE),
+                    color: iconBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: const Color(0xFFC62828)),
+                  child: Icon(icon, color: iconColor),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: Color(0xFFC62828),
+                      color: titleColor,
                     ),
                   ),
                 ),

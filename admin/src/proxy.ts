@@ -10,6 +10,11 @@ const isAppPublicRoute = createRouteMatcher([
   "/kitchens(.*)",
   "/deals(.*)",
   "/join-kitchen(.*)",
+  // Google Play / public Legal Center (no login).
+  "/legal(.*)",
+  "/privacy(.*)",
+  "/terms(.*)",
+  "/delete-account(.*)",
   "/api/health",
   "/api/discovery(.*)",
   "/api/join-kitchen(.*)",
@@ -20,6 +25,11 @@ const isAppPublicRoute = createRouteMatcher([
 
 const isAdminPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
+  // Legal Center also public on admin host (Play / support deep links).
+  "/legal(.*)",
+  "/privacy(.*)",
+  "/terms(.*)",
+  "/delete-account(.*)",
   "/api/health",
   // Public catalog used by mobile guest browse (and web).
   "/api/discovery(.*)",

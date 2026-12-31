@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/auth/session_token.dart';
+import '../../../core/links/external_link.dart';
+import '../../../core/links/legal_links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/takka_error_retry.dart';
 import '../../../core/ui/takka_skeletons.dart';
@@ -268,6 +270,33 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
                     },
                   ),
                   const CourierEntryTile(),
+                  _AccountRow(
+                    icon: Icons.privacy_tip_outlined,
+                    iconBg: const Color(0xFFFFF0E8),
+                    iconColor: TakkaColors.secondary,
+                    title: 'سياسة الخصوصية',
+                    onTap: () {
+                      openExternalLink(context, LegalLinks.privacy);
+                    },
+                  ),
+                  _AccountRow(
+                    icon: Icons.description_outlined,
+                    iconBg: const Color(0xFFFFF0E8),
+                    iconColor: TakkaColors.secondary,
+                    title: 'شروط الاستخدام',
+                    onTap: () {
+                      openExternalLink(context, LegalLinks.terms);
+                    },
+                  ),
+                  _AccountRow(
+                    icon: Icons.info_outline_rounded,
+                    iconBg: const Color(0xFFFFF0E8),
+                    iconColor: TakkaColors.secondary,
+                    title: 'معلومات حذف الحساب',
+                    onTap: () {
+                      openExternalLink(context, LegalLinks.deleteAccount);
+                    },
+                  ),
                   _AccountRow(
                     icon: Icons.logout_rounded,
                     iconBg: const Color(0xFFFFEBEE),

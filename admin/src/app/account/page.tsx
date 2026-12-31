@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { requireAppAccount } from "@/lib/app-gate";
 import { db } from "@/lib/db";
+import { LEGAL_PATHS } from "@/lib/legal-meta";
 
 import { AccountDeleteButton } from "./account-delete-button";
 import { AccountSignOutButton } from "./account-sign-out-button";
@@ -97,6 +98,41 @@ export default async function AccountPage() {
               📍
             </span>
             <span className="flex-1 font-bold text-[#3b2418]">عناوين التوصيل</span>
+            <span className="text-[#6b4a3a]">‹</span>
+          </Link>
+
+          <Link
+            href={LEGAL_PATHS.privacy}
+            className="flex items-center gap-3 rounded-2xl border border-[#ead9c8] bg-white px-3 py-3 transition hover:border-[var(--brand-primary)]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e8] text-lg">
+              📄
+            </span>
+            <span className="flex-1 font-bold text-[#3b2418]">سياسة الخصوصية</span>
+            <span className="text-[#6b4a3a]">‹</span>
+          </Link>
+
+          <Link
+            href={LEGAL_PATHS.terms}
+            className="flex items-center gap-3 rounded-2xl border border-[#ead9c8] bg-white px-3 py-3 transition hover:border-[var(--brand-primary)]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e8] text-lg">
+              📜
+            </span>
+            <span className="flex-1 font-bold text-[#3b2418]">شروط الاستخدام</span>
+            <span className="text-[#6b4a3a]">‹</span>
+          </Link>
+
+          <Link
+            href={LEGAL_PATHS.deleteAccount}
+            className="flex items-center gap-3 rounded-2xl border border-[#ead9c8] bg-white px-3 py-3 transition hover:border-[var(--brand-primary)]"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e8] text-lg">
+              ℹ️
+            </span>
+            <span className="flex-1 font-bold text-[#3b2418]">
+              معلومات حذف الحساب
+            </span>
             <span className="text-[#6b4a3a]">‹</span>
           </Link>
 

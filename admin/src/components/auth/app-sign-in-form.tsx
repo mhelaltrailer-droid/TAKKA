@@ -6,6 +6,7 @@ import { useSignIn } from "@clerk/nextjs";
 import { FormEvent, useState } from "react";
 
 import { PasswordField } from "@/components/auth/password-field";
+import { LegalFooterLinks } from "@/components/legal/legal-footer-links";
 
 type View = "signin" | "forgot" | "reset";
 
@@ -290,6 +291,7 @@ export function AppSignInForm() {
           دخول كزائر فقط
         </Link>
       </p>
+      <LegalFooterLinks />
     </form>
   );
 }
